@@ -1,0 +1,576 @@
+/* ============================================================
+   Archivio — styles.css
+
+   Copyright (C) 2025 Ariane
+   SPDX-License-Identifier: GPL-3.0-only
+   https://coding.unloved-heart.net/scripts/archivio
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   Reset
+   ------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* ------------------------------------------------------------
+   Design tokens
+   ------------------------------------------------------------ */
+
+:root {
+    --thumb-size: 100px; /* overridden by index.php inline <style> */
+
+    --color-bg:           #f5f5f5;
+    --color-surface:      #ffffff;
+    --color-border:       #dddddd;
+    --color-border-hover: #888888;
+    --color-text:         #222222;
+    --color-muted:        #666666;
+    --color-link:         #0057c2;
+    --color-link-hover:   #003d8f;
+    --color-accent:       #0057c2;
+    --color-accent-text:  #ffffff;
+    --color-error-bg:     #fff2f2;
+    --color-error-border: #cc2222;
+    --color-error-text:   #991111;
+    --color-focus:        #0057c2;
+
+    --radius-sm: 3px;
+    --radius:    5px;
+    --gap:       0.5rem;
+    --page-pad:  1.5rem;
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", "Fira Code", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-bg:           #1c1c1e;
+        --color-surface:      #2c2c2e;
+        --color-border:       #3a3a3c;
+        --color-border-hover: #8e8e93;
+        --color-text:         #e5e5ea;
+        --color-muted:        #8e8e93;
+        --color-link:         #6faff0;
+        --color-link-hover:   #a0cbf8;
+        --color-accent:       #4a9eff;
+        --color-accent-text:  #000000;
+        --color-error-bg:     #2c1010;
+        --color-error-border: #cc4444;
+        --color-error-text:   #ff8080;
+        --color-focus:        #4a9eff;
+    }
+}
+
+/* ------------------------------------------------------------
+   Base
+   ------------------------------------------------------------ */
+
+html {
+    font-size: 16px;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+}
+
+a {
+    color: var(--color-link);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--color-link-hover);
+    text-decoration: underline;
+}
+
+a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+}
+
+h1 {
+    margin: 0 0 1rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+h2 {
+    margin: 0 0 0.625rem;
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+}
+
+code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 0.1em 0.35em;
+}
+
+/* ------------------------------------------------------------
+   Site description (home page)
+   ------------------------------------------------------------ */
+
+.site-description {
+    margin: 0 0 1.25rem;
+    line-height: 1.6;
+}
+
+/* ------------------------------------------------------------
+   Site header
+   ------------------------------------------------------------ */
+
+.site-header {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.75rem var(--page-pad);
+}
+
+.site-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--color-text);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+}
+
+.site-title:hover {
+    color: var(--color-link);
+    text-decoration: none;
+}
+
+/* ------------------------------------------------------------
+   Main content area
+   ------------------------------------------------------------ */
+
+.content {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 1.25rem var(--page-pad) 2rem;
+}
+
+/* ------------------------------------------------------------
+   Breadcrumb
+   ------------------------------------------------------------ */
+
+.breadcrumb {
+    margin-bottom: 0.875rem;
+    font-size: 0.875rem;
+}
+
+.breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    color: var(--color-muted);
+}
+
+.breadcrumb li {
+    display: flex;
+    align-items: center;
+}
+
+.breadcrumb li + li::before {
+    content: "›";
+    margin: 0 0.375rem;
+    color: var(--color-muted);
+    flex-shrink: 0;
+}
+
+.breadcrumb [aria-current="page"] {
+    color: var(--color-text);
+}
+
+/* ------------------------------------------------------------
+   Category list (home page)
+   ------------------------------------------------------------ */
+
+.category-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--gap);
+}
+
+.category-list li {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 0.625rem 0.875rem;
+    transition: border-color 0.15s;
+}
+
+.category-list li:hover {
+    border-color: var(--color-border-hover);
+}
+
+.category-list a {
+    font-weight: 600;
+    display: block;
+    margin-bottom: 0.125rem;
+}
+
+/* ------------------------------------------------------------
+   Subcategory section (within a category page)
+   ------------------------------------------------------------ */
+
+.subcategory-section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 0.875rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.subcategory-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.subcategory-list li {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.625rem;
+    font-size: 0.9375rem;
+    transition: border-color 0.15s;
+}
+
+.subcategory-list li:hover {
+    border-color: var(--color-border-hover);
+}
+
+/* ------------------------------------------------------------
+   Image counts
+   ------------------------------------------------------------ */
+
+.count {
+    display: inline-block;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+/* ------------------------------------------------------------
+   Sort controls
+   ------------------------------------------------------------ */
+
+.sort-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 0.875rem;
+}
+
+.sort-label {
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    font-weight: 500;
+    margin-right: 0.125rem;
+}
+
+.sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+    user-select: none;
+}
+
+.sort-btn:hover {
+    border-color: var(--color-border-hover);
+    text-decoration: none;
+    color: var(--color-text);
+}
+
+.sort-btn.active {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.sort-btn.active:hover {
+    opacity: 0.88;
+}
+
+/* ------------------------------------------------------------
+   Image grid
+   ------------------------------------------------------------ */
+
+.image-grid {
+    list-style: none;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--thumb-size), 1fr));
+    gap: var(--gap);
+}
+
+.image-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.image-item figure {
+    margin: 0;
+    padding: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    width: var(--thumb-size);
+    height: var(--thumb-size);
+    overflow: hidden;
+    transition: border-color 0.15s;
+}
+
+.image-item figure:hover {
+    border-color: var(--color-border-hover);
+}
+
+.image-item a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+}
+
+.image-item img {
+    display: block;
+    max-width: calc(var(--thumb-size) - 8px);
+    max-height: calc(var(--thumb-size) - 8px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+/* ------------------------------------------------------------
+   Pagination
+   ------------------------------------------------------------ */
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3125rem;
+    margin: 0.5rem 0 1rem;
+}
+
+.pagination-btn,
+.pagination-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-link);
+    text-decoration: none;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+    line-height: 1;
+}
+
+.pagination-btn:hover,
+.pagination-page:hover {
+    border-color: var(--color-border-hover);
+    text-decoration: none;
+}
+
+.pagination-page.current {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+    font-weight: 700;
+    cursor: default;
+    pointer-events: none;
+}
+
+.pagination-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2rem;
+    padding: 0 0.25rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    user-select: none;
+}
+
+/* ------------------------------------------------------------
+   Feedback messages
+   ------------------------------------------------------------ */
+
+.empty-message {
+    margin: 2rem 0;
+    color: var(--color-muted);
+    font-style: italic;
+}
+
+.error-message {
+    margin: 1rem 0;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--color-error-border);
+    border-radius: var(--radius);
+    background: var(--color-error-bg);
+    color: var(--color-error-text);
+    font-weight: 500;
+}
+
+/* ------------------------------------------------------------
+   Responsive breakpoints
+   ------------------------------------------------------------ */
+
+@media (max-width: 640px) {
+    :root {
+        --page-pad: 1rem;
+    }
+
+    h1 {
+        font-size: 1.25rem;
+    }
+
+    .category-list {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .pagination {
+        gap: 0.25rem;
+    }
+
+    .pagination-btn,
+    .pagination-page {
+        min-width: 1.75rem;
+        height: 1.75rem;
+        font-size: 0.8125rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .category-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ------------------------------------------------------------
+   Lightbox — PhotoSwipe v5 customisation
+   These rules extend photoswipe.css, which is loaded separately
+   when the lightbox feature is enabled.
+   ------------------------------------------------------------ */
+
+/* Caption — centred at the bottom of the overlay */
+.pswp__archivio-caption {
+    position: absolute;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 8rem); /* avoid overlapping prev/next buttons */
+    padding: 0.25rem 0.75rem;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 0.875rem;
+    border-radius: var(--radius);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.pswp__archivio-caption[hidden] {
+    display: none;
+}
+
+/* Open / Download pill buttons in the top bar.
+   These are plain <div> elements (isButton: false) so they carry no
+   .pswp__button class and inherit none of PhotoSwipe's icon-button
+   sizing. No !important needed — we own these class names. */
+.pswp__archivio-open,
+.pswp__archivio-download {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    margin: 15px 3px 0;
+    padding: 0 0.625rem;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #111;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.15s, color 0.15s;
+}
+
+.pswp__archivio-open:hover,
+.pswp__archivio-download:hover {
+    background: #fff;
+    color: #000;
+}
+
+.pswp__archivio-open:focus-visible,
+.pswp__archivio-download:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.8);
+    outline-offset: 2px;
+}
+
+/* Lightbox trigger — focus ring on the thumbnail link */
+a.lightbox-trigger:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* Reduced motion — honour PhotoSwipe's own animation settings */
+@media (prefers-reduced-motion: reduce) {
+    .pswp__archivio-caption {
+        transition: none;
+    }
+}

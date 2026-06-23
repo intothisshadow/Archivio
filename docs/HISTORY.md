@@ -1,0 +1,87 @@
+# History
+
+Long-term archive of completed work, organised by release.
+
+---
+
+## [1.0.0] — 2026-06-23
+
+### Milestone 1 — Initial Implementation
+
+- Designed the application architecture and file structure.
+- Created a configuration system using `config.php`.
+- Implemented secure category discovery from the content directory.
+- Implemented optional subcategory discovery.
+- Built image validation using an extension allowlist and MIME verification.
+- Created URL routing using query parameters (`?category=`, `&subcategory=`, `&page=`).
+- Validated and sanitized all incoming parameters.
+- Implemented configurable sorting options (name / date, asc / desc).
+- Implemented configurable pagination.
+- Generated category and subcategory image counts.
+- Created responsive CSS grid layouts optimised for small images.
+- Implemented lazy loading for images.
+- Generated accessible alt text from filenames.
+- Ensured empty categories display a helpful message.
+- Ensured all output is properly escaped with `htmlspecialchars()`.
+- Wrote installation and usage instructions in `README.md`.
+- Documented configuration options and directory structure examples.
+
+### Milestone 2 — Thumbnail Support
+
+- Maintained full backward compatibility with icon- and avatar-sized images.
+- Added support for displaying larger images including wallpapers, photos, and artwork.
+- Added `ThumbnailService` class — resolves, generates, and caches thumbnails.
+- Implemented three-tier priority chain: user-supplied thumbnails → generated thumbnails → original image fallback.
+- User-supplied thumbnails: place pre-generated thumbnails in a mirrored directory structure. Thumbnails may use a different file extension from the source.
+- Automatic thumbnail generation using GD or Imagick with automatic fallback handling. Thumbnails are generated on first request, cached, and regenerated when the source image changes. Upscaling is prevented.
+- Collision-safe cache filenames: original file extension encoded into cache filename.
+- `ThumbnailService::excludedRealPaths()`: thumbnail and cache directories are excluded from category discovery automatically.
+- `GalleryService::getCategories()` updated to accept an optional `$excludePaths` parameter.
+- Thumbnail links in the image grid: thumbnails wrapped in `<a>` linking to full-size originals when a separate thumbnail URL exists.
+- New config keys: `enable_user_thumbnails`, `user_thumbnail_dir`, `user_thumbnail_url`, `enable_thumbnail_generation`, `thumbnail_cache_dir`, `thumbnail_cache_url`, `thumbnail_width`, `thumbnail_height`, `thumbnail_quality`, `thumbnail_format`.
+- Updated `README.md` with thumbnail directory structure examples, configuration reference, permissions guidance.
+- Added troubleshooting guidance for missing GD/Imagick support, writable cache directories, and AVIF availability.
+
+### Milestone 3 — Rename TinyGallery → Archivio
+
+- Replaced all occurrences of `TinyGallery` with `Archivio` across source code, comments, configuration values, and documentation.
+- Updated default `site_title` value in `config.php` from `TinyGallery` to `Archivio`.
+- Updated `README.md`, `docs/CHANGELOG.md`, `docs/TROUBLESHOOTING.md`, and `TODO.md`.
+- No classes, methods, configuration keys, URL parameters, or directory structures were renamed — existing installations require no changes.
+- Added migration guidance for users upgrading from TinyGallery.
+
+### Milestone 4 — Developer Credits and GPL-3.0 Licensing
+
+- Licensed Archivio under the GNU General Public License v3.0 only (`GPL-3.0-only`).
+- Added `LICENSE` file containing the complete GPL-3.0 license text.
+- Added SPDX license identifiers and copyright notices to all PHP source files, `assets/styles.css`, and `assets/lightbox.js`.
+- Added **Developer** section to `README.md` with developer name (Ariane), website, and repository URL.
+- Added **License** section to `README.md` documenting user rights and obligations, a link to the `LICENSE` file, and a third-party component table identifying PhotoSwipe v5 (MIT, CDN-loaded) as a compatible dependency.
+
+### Milestone 5 — Lightbox (PhotoSwipe v5)
+
+- Added optional lightbox support for galleries using thumbnails.
+- PhotoSwipe v5 loaded from the jsDelivr CDN — no local files needed.
+- `enable_lightbox` config key: activates the lightbox when thumbnails are enabled.
+- Keyboard navigation: left/right arrows, Escape to close, Tab for focus cycling within the overlay.
+- Touch gestures: swipe and pinch-to-zoom on mobile devices.
+- Image captions derived from filenames, displayed at the bottom of the overlay.
+- Image position counter (e.g. "3 of 24").
+- Open original button: opens the full-size image in a new browser tab.
+- Download button: native `<a download>` link, kept current as the user navigates between images.
+- `ThumbnailService::resolveDimensions()`: reads original image dimensions via `getimagesize()` for the current page and attaches `pswp_width` / `pswp_height` to the image array. Called only when the lightbox is active.
+- `View::lightboxAssetTags()`: emits the PhotoSwipe `<link>` and lightbox `<script>` tags in integration mode, where `View::header()` is not called.
+- `View::imageGrid()`: lightbox triggers carry `class="lightbox-trigger"`, `data-pswp-width`, `data-pswp-height`, `data-caption`, and `aria-haspopup="dialog"` when the lightbox is enabled.
+- Switched from self-hosted PhotoSwipe to CDN via jsDelivr; static imports used in `assets/lightbox.js`.
+- Progressive enhancement: the gallery is fully functional without JavaScript.
+- Reduced-motion support via `prefers-reduced-motion` media query.
+- New config keys: `enable_lightbox`, `lightbox_caption_source`, `lightbox_show_counter`, `lightbox_keyboard_nav`, `lightbox_touch_gestures`.
+
+### Additional Features
+
+- `site_description` config key: optional HTML string displayed on the home page between the site title and the category list.
+- `View::description()`: renders the home-page description inside `.site-description`.
+- Integration mode: `integration_mode`, `head_include`, `foot_include`, and `title_var` config keys allow Archivio to be embedded inside an existing site layout.
+- `heading_level` config key: controls the HTML heading level used for category and subcategory titles.
+- `index.php` refactored: all content collected into `$content` and `$pageTitle` before any output is produced; render step at the end chooses between standalone and integration layouts.
+- Inline structural CSS injected in integration mode; visual styling left entirely to the host site's stylesheet to prevent cascade conflicts.
