@@ -1,6 +1,6 @@
 # Archivio
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 A lightweight, file-based PHP gallery for displaying images — icons, avatars, stamps, and buttons at 100 × 100 px, or larger images such as wallpapers, photos, and artwork with optional thumbnail support. No database, no installation wizard, no JavaScript framework.
 
@@ -569,5 +569,7 @@ The MIT license is compatible with GPL-3.0. PhotoSwipe is only loaded when the l
 - All HTML output is escaped with `htmlspecialchars()`.
 - Image URLs are percent-encoded.
 - Hidden files and unsupported file types are silently ignored.
+- Filenames are validated for embedded dangerous extensions in every dot-separated segment: patterns such as `shell.php.jpg` and `image.phtml.png` are rejected regardless of the final extension.
+- MIME types are verified against an allowlist of image types during file discovery; files whose content does not match an allowed image MIME type are silently skipped.
 - Filesystem paths are never exposed in error messages shown to users.
 - Thumbnail cache paths are derived from validated relative paths; they cannot escape the configured cache directory.

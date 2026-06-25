@@ -2,6 +2,15 @@
 
 All notable changes to Archivio are documented here.
 
+## [1.0.1] — 2026-06-25
+
+### Security
+
+- `GalleryService::isSafeFilename()`: new public method that rejects filenames containing any embedded dangerous extension in any dot-separated segment. Guards against bypass patterns such as `shell.php.jpg` and `image.phtml.png` where a web server may execute a file based on an extension other than the last one. The check is case-insensitive and covers PHP variants (`php`, `php3`–`php8`, `phtml`, `phar`, `phps`), ASP/ASPX/ASHX/ASMX, JSP/JSPX, ColdFusion, CGI/Perl, shell scripts, SSI, and web server configuration files.
+- `GalleryService::getImages()`: now calls `isSafeFilename()` on every candidate file before the extension check. Also performs inline MIME type validation using a single shared `finfo` instance per directory scan — files whose MIME type is not in the allowed image list are silently skipped. Previously, MIME validation was only available via `isValidImage()`.
+- `GalleryService::countImages()`: now calls `isSafeFilename()` so image counts are consistent with what `getImages()` will actually serve.
+- `GalleryService::isValidImage()`: now calls `isSafeFilename()` as an additional guard. Also handles the `false` return value from `finfo::file()` explicitly rather than relying on `in_array()` to reject it implicitly.
+
 ## [1.0.0] — 2026-06-23
 
 ### Added

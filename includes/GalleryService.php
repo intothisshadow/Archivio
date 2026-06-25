@@ -30,6 +30,25 @@ class GalleryService
     ];
 
     /**
+     * Extensions that must never appear anywhere in a filename served as an
+     * image. Web servers may execute files based on any extension present in
+     * the name (e.g. Apache with mod_php treats image.php.jpg as PHP), so
+     * the check covers every dot-separated segment, not just the last one.
+     *
+     * @var string[]
+     */
+    private static array $dangerousExtensions = [
+        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'phps',
+        'asp', 'aspx', 'ashx', 'asmx',
+        'jsp', 'jspx',
+        'cfm', 'cfml',
+        'cgi', 'pl',
+        'sh', 'bash',
+        'shtml', 'shtm',
+        'htaccess', 'htpasswd',
+    ];
+
+    /**
      * Return all first-level directories in the content directory as categories,
      * sorted by name. Hidden directories are excluded.
      *
@@ -127,7 +146,9 @@ class GalleryService
 
     /**
      * Return all supported image files in $dirPath (non-recursive).
-     * Hidden files and files with disallowed extensions are excluded.
+     * Hidden files, files with disallowed extensions, files with embedded
+     * dangerous extensions, and files whose MIME type does not match an
+     * allowed image type are excluded.
      *
      * @return array<int, array{path: string, url: string, name: string, file: string, ext: string, mtime: int}>
      */
@@ -138,6 +159,7 @@ class GalleryService
         }
 
         $images   = [];
+        $finfo    = new finfo(FILEINFO_MIME_TYPE);
         $iterator = new DirectoryIterator($dirPath);
 
         foreach ($iterator as $item) {
@@ -151,6 +173,10 @@ class GalleryService
                 continue;
             }
 
+            if (!self::isSafeFilename($filename)) {
+                continue;
+            }
+
             $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
             if (!in_array($ext, self::$allowedExtensions, true)) {
@@ -160,6 +186,12 @@ class GalleryService
             $realPath = $item->getRealPath();
 
             if ($realPath === false) {
+                continue;
+            }
+
+            $mime = $finfo->file($realPath);
+
+            if ($mime === false || !in_array($mime, self::$allowedMimeTypes, true)) {
                 continue;
             }
 
@@ -179,6 +211,7 @@ class GalleryService
     /**
      * Count supported image files in $dirPath.
      * When $recursive is true, images in subdirectories are included.
+     * Files with embedded dangerous extensions are excluded from the count.
      */
     public static function countImages(string $dirPath, bool $recursive = false): int
     {
@@ -203,6 +236,10 @@ class GalleryService
             $filename = $item->getFilename();
 
             if (str_starts_with($filename, '.')) {
+                continue;
+            }
+
+            if (!self::isSafeFilename($filename)) {
                 continue;
             }
 
@@ -261,12 +298,19 @@ class GalleryService
     }
 
     /**
-     * Verify that $path is a supported image using MIME type detection.
-     * Call this only when validating an individual file, not during bulk discovery.
+     * Verify that $path is a supported image using both filename and MIME type
+     * validation. Call this when validating an individual file, not during bulk
+     * discovery (getImages() already validates MIME types inline).
      */
     public static function isValidImage(string $path): bool
     {
         if (!is_file($path) || !is_readable($path)) {
+            return false;
+        }
+
+        $filename = basename($path);
+
+        if (!self::isSafeFilename($filename)) {
             return false;
         }
 
@@ -279,6 +323,48 @@ class GalleryService
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime  = $finfo->file($path);
 
+        if ($mime === false) {
+            return false;
+        }
+
         return in_array($mime, self::$allowedMimeTypes, true);
+    }
+
+    /**
+     * Return true when the filename is safe to serve as an image.
+     *
+     * A filename is considered unsafe when any dot-separated segment after the
+     * base name matches a known server-side executable or configuration
+     * extension. This guards against filenames such as shell.php.jpg or
+     * image.phtml.png that bypass naive extension checks and may be executed
+     * by web servers that act on any extension in the filename.
+     *
+     * The check is case-insensitive. A filename with no dot (and therefore no
+     * file extension) is always rejected.
+     */
+    public static function isSafeFilename(string $filename): bool
+    {
+        if ($filename === '' || str_starts_with($filename, '.')) {
+            return false;
+        }
+
+        $parts = explode('.', strtolower($filename));
+
+        // A filename with no dot has no extension and cannot be a named image.
+        if (count($parts) < 2) {
+            return false;
+        }
+
+        // Every dot-separated segment after the base name is a potential
+        // extension. Reject when any segment matches a dangerous type.
+        $segments = array_slice($parts, 1);
+
+        foreach ($segments as $segment) {
+            if (in_array($segment, self::$dangerousExtensions, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

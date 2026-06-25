@@ -4,6 +4,17 @@ Long-term archive of completed work, organised by release.
 
 ---
 
+## [1.0.1] — 2026-06-25
+
+### Security — Strengthen Filename Validation
+
+- Added `GalleryService::isSafeFilename()`: rejects filenames where any dot-separated segment after the base name matches a known dangerous server-side extension. Guards against double-extension bypass patterns (`shell.php.jpg`, `image.phtml.png`) that some web server configurations execute based on any extension in the filename. Checks are case-insensitive and cover PHP variants (`php3`–`php8`, `phtml`, `phar`, `phps`), ASP/ASPX/ASHX/ASMX, JSP/JSPX, ColdFusion, CGI/Perl, shell scripts, SSI, and web server configuration files (`.htaccess`, `.htpasswd`).
+- `GalleryService::getImages()`: calls `isSafeFilename()` before the extension check; also performs inline MIME type validation using a single shared `finfo` instance per directory scan. Files failing either check are silently skipped. Previously, MIME validation was only available via `isValidImage()`.
+- `GalleryService::countImages()`: calls `isSafeFilename()` so image counts are consistent with what `getImages()` will actually serve.
+- `GalleryService::isValidImage()`: calls `isSafeFilename()` as a first guard; handles `false` return from `finfo::file()` explicitly.
+
+---
+
 ## [1.0.0] — 2026-06-23
 
 ### Milestone 1 — Initial Implementation
