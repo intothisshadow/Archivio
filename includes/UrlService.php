@@ -46,6 +46,57 @@ class UrlService
     }
 
     /**
+     * Read the current folder path from $_GET['path'], sanitizing each
+     * segment individually. Each element represents one directory name, from
+     * the content root down to the currently viewed folder — e.g.
+     * ?path[]=Star_Trek_Voyager&path[]=Season4 becomes ['Star_Trek_Voyager', 'Season4'].
+     *
+     * Falls back to the legacy 'category' / 'subcategory' query parameters
+     * when 'path' is absent, so links generated before folder-mirrored
+     * navigation was introduced keep working.
+     *
+     * @return string[]
+     */
+    public static function getPathParam(): array
+    {
+        if (isset($_GET['path']) && is_array($_GET['path'])) {
+            $segments = [];
+
+            foreach ($_GET['path'] as $segment) {
+                if (!is_string($segment)) {
+                    continue;
+                }
+
+                $clean = self::sanitize($segment);
+
+                if ($clean === '') {
+                    continue;
+                }
+
+                $segments[] = $clean;
+            }
+
+            return $segments;
+        }
+
+        // Legacy fallback: ?category=X&subcategory=Y
+        $legacy   = [];
+        $category = self::getParam('category');
+
+        if ($category !== '') {
+            $legacy[] = $category;
+
+            $subcategory = self::getParam('subcategory');
+
+            if ($subcategory !== '') {
+                $legacy[] = $subcategory;
+            }
+        }
+
+        return $legacy;
+    }
+
+    /**
      * Strip any characters that are not alphanumeric, spaces, underscores, or hyphens.
      * This prevents injection while preserving valid directory names.
      */
@@ -57,55 +108,19 @@ class UrlService
     }
 
     /**
-     * Build a URL that links to a category page.
+     * Build a URL that links to the folder identified by $path (an ordered
+     * list of directory names from the content root down to the target
+     * folder). Pass an empty array to link back to the home page.
+     *
+     * @param string[] $path
      */
-    public static function categoryUrl(
-        string $category,
+    public static function pathUrl(
+        array  $path,
         int    $page  = 1,
         string $sort  = '',
         string $order = ''
     ): string {
-        return self::buildUrl(['category' => $category], $page, $sort, $order);
-    }
-
-    /**
-     * Build a URL that links to a subcategory page.
-     */
-    public static function subcategoryUrl(
-        string $category,
-        string $subcategory,
-        int    $page  = 1,
-        string $sort  = '',
-        string $order = ''
-    ): string {
-        return self::buildUrl(
-            ['category' => $category, 'subcategory' => $subcategory],
-            $page,
-            $sort,
-            $order
-        );
-    }
-
-    /**
-     * Build a URL for a specific page within the current category / subcategory context.
-     * Used by pagination and sort controls.
-     */
-    public static function pageUrl(
-        string $category,
-        string $subcategory,
-        int    $page,
-        string $sort,
-        string $order
-    ): string {
-        $params = [];
-
-        if ($category !== '') {
-            $params['category'] = $category;
-        }
-
-        if ($subcategory !== '') {
-            $params['subcategory'] = $subcategory;
-        }
+        $params = $path !== [] ? ['path' => $path] : [];
 
         return self::buildUrl($params, $page, $sort, $order);
     }
@@ -114,7 +129,7 @@ class UrlService
      * Assemble a query string from the given base params plus optional page,
      * sort, and order values.
      *
-     * @param array<string, string> $params
+     * @param array<string, string|string[]> $params
      */
     private static function buildUrl(array $params, int $page, string $sort, string $order): string
     {

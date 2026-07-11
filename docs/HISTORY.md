@@ -4,6 +4,21 @@ Long-term archive of completed work, organised by release.
 
 ---
 
+## [1.1.0] — 2026-07-11
+
+### Milestone 6 — Folder-Mirrored Navigation
+
+- Added recursive image discovery to `GalleryService::getImages()` via new optional `$recursive` and `$excludePaths` parameters, using `RecursiveDirectoryIterator`/`RecursiveIteratorIterator` wrapped in a `RecursiveCallbackFilterIterator` for excluded-directory pruning and a visited-real-path guard against symlink cycles. The default remains non-recursive, preserving prior behavior for any other caller.
+- Replaced the hard-coded two-level `category`/`subcategory` query-parameter model with a generic, repeatable `path[]` array parameter (`UrlService::getPathParam(): array`), so folder navigation works at any depth instead of being capped at category/subcategory. Legacy `?category=X&subcategory=Y` links still resolve via a fallback.
+- `index.php` now mirrors the content directory structure exactly: each folder page shows its immediate child folders as clickable cards (`GalleryService::getSubcategories()`, unchanged — already non-recursive) plus any images placed directly inside that folder (`GalleryService::getImages()` called non-recursively). Images from deeper folders no longer appear until a visitor browses into them.
+- `enable_subcategories = false` preserves the pre-existing flatten behavior exactly: the top-level category is scanned recursively so every image beneath it, however deeply nested, is displayed together on one page.
+- `PathService::resolveWithin($realContentDir, ...$pathSegments)` resolves and security-checks an entire folder path in one call using its existing variadic signature, replacing the previous per-level checks.
+- `UrlService::categoryUrl()`, `subcategoryUrl()`, and `pageUrl()` were replaced by a single `pathUrl(array $path, int $page = 1, string $sort = '', string $order = ''): string` that builds links from a path-segment array.
+- `View::breadcrumb()` now renders one crumb per path segment, so breadcrumbs extend automatically to any folder depth (e.g. `Home > Star Trek Voyager > Season 4 > 4x21 The Omega Directive`). `View::sortControls()` and `View::pagination()` were updated the same way.
+- `View::subcategoryList()` was renamed to `View::folderList()` (heading text changed from "Subcategories" to "Folders") to reflect that it renders child-folder cards at any level, not just the level directly beneath a category.
+
+---
+
 ## [1.0.1] — 2026-06-25
 
 ### Security — Strengthen Filename Validation

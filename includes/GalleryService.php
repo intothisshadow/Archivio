@@ -145,22 +145,85 @@ class GalleryService
     }
 
     /**
-     * Return all supported image files in $dirPath (non-recursive).
+     * Return all supported image files in $dirPath.
+     *
+     * By default the scan is limited to $dirPath itself (non-recursive), which
+     * is the historical behavior. Pass $recursive = true to additionally scan
+     * every subdirectory beneath $dirPath (using RecursiveDirectoryIterator /
+     * RecursiveIteratorIterator) so images nested arbitrarily deep are
+     * included as well — this is what category and subcategory pages use so
+     * that all images beneath the selected path are displayed together.
+     *
+     * Directories whose real path appears in $excludePaths (e.g. thumbnail or
+     * cache folders) are skipped entirely and never descended into. This
+     * parameter is only consulted when $recursive is true, since a
+     * non-recursive scan never leaves $dirPath in the first place.
+     *
      * Hidden files, files with disallowed extensions, files with embedded
      * dangerous extensions, and files whose MIME type does not match an
-     * allowed image type are excluded.
+     * allowed image type are excluded. Duplicate entries (which could arise
+     * from symlinked directories during a recursive scan) are filtered out by
+     * real path, and directories are guarded against symlink cycles the same
+     * way.
      *
+     * @param string[] $excludePaths Absolute real paths to exclude when $recursive is true.
      * @return array<int, array{path: string, url: string, name: string, file: string, ext: string, mtime: int}>
      */
-    public static function getImages(string $dirPath, string $contentDir, string $contentUrl): array
-    {
+    public static function getImages(
+        string $dirPath,
+        string $contentDir,
+        string $contentUrl,
+        bool   $recursive = false,
+        array  $excludePaths = []
+    ): array {
         if (!is_dir($dirPath)) {
             return [];
         }
 
-        $images   = [];
-        $finfo    = new finfo(FILEINFO_MIME_TYPE);
-        $iterator = new DirectoryIterator($dirPath);
+        $images = [];
+        $finfo  = new finfo(FILEINFO_MIME_TYPE);
+        $seen   = [];
+
+        if ($recursive) {
+            $visitedDirs = [];
+
+            $filter = new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator($dirPath, FilesystemIterator::SKIP_DOTS),
+                static function (SplFileInfo $current) use ($excludePaths, &$visitedDirs): bool {
+                    $filename = $current->getFilename();
+
+                    if (str_starts_with($filename, '.')) {
+                        return false;
+                    }
+
+                    if ($current->isDir()) {
+                        $realPath = $current->getRealPath();
+
+                        if ($realPath === false) {
+                            return false;
+                        }
+
+                        if (!empty($excludePaths) && in_array($realPath, $excludePaths, true)) {
+                            return false;
+                        }
+
+                        // Guard against symlink cycles: never descend into a
+                        // directory whose real path has already been visited.
+                        if (isset($visitedDirs[$realPath])) {
+                            return false;
+                        }
+
+                        $visitedDirs[$realPath] = true;
+                    }
+
+                    return true;
+                }
+            );
+
+            $iterator = new RecursiveIteratorIterator($filter, RecursiveIteratorIterator::LEAVES_ONLY);
+        } else {
+            $iterator = new DirectoryIterator($dirPath);
+        }
 
         foreach ($iterator as $item) {
             if (!$item->isFile()) {
@@ -186,6 +249,20 @@ class GalleryService
             $realPath = $item->getRealPath();
 
             if ($realPath === false) {
+                continue;
+            }
+
+            // Guard against duplicate entries, e.g. from symlinked directories
+            // encountered during a recursive scan.
+            if (isset($seen[$realPath])) {
+                continue;
+            }
+
+            $seen[$realPath] = true;
+
+            // Keep discovered files anchored within the configured content
+            // directory even when a recursive scan follows symlinks.
+            if (!PathService::isWithin($contentDir, $realPath)) {
                 continue;
             }
 

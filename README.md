@@ -1,6 +1,6 @@
 # Archivio
 
-**Version:** 1.0.1
+**Version:** 1.1.0
 
 A lightweight, file-based PHP gallery for displaying images — icons, avatars, stamps, and buttons at 100 × 100 px, or larger images such as wallpapers, photos, and artwork with optional thumbnail support. No database, no installation wizard, no JavaScript framework.
 
@@ -63,13 +63,14 @@ No database setup or configuration is required for a default installation.
 
 ### Content Rules
 
-- **First-level directories** inside `icons/` become categories.
-- **Second-level directories** become subcategories (optional; can be disabled in config).
-- **Images placed directly** inside a category directory are displayed on the category page, above any subcategory list.
+- **The `icons/` folder structure is mirrored exactly.** Every directory level becomes a navigable folder — first-level directories are categories, and every directory beneath them (subcategories, episode folders, or any depth you like) is browsable the same way. There is no fixed depth limit.
+- **Each folder page shows only what is directly inside that folder:** its immediate child folders as clickable cards, and the images placed directly inside it. Images inside a *deeper* folder never appear on a parent folder's page — a folder such as `icons/TV_Shows/Character_A/Season_1/icon.png` only shows up when you browse into `Season_1` itself.
+- **Images placed directly** inside any folder (including a category with subfolders) are displayed on that folder's page, above any child-folder cards.
+- Setting `enable_subcategories` to `false` disables folder navigation entirely: each top-level category becomes a single flattened page listing every image beneath it, however deeply nested, exactly as in earlier versions.
 - Underscores and hyphens in directory and file names are converted to spaces for display.
 - Hidden files and directories (names beginning with `.`) are ignored.
 - Files with unsupported extensions are ignored.
-- Configured thumbnail and cache directories are excluded from category discovery automatically.
+- Configured thumbnail and cache directories are excluded from discovery automatically.
 
 ---
 
@@ -487,13 +488,24 @@ A typical skin stylesheet entry to style the image cells:
 
 ## URL Structure
 
+The current folder is addressed with a repeatable `path[]` query parameter —
+one entry per directory level, from the content root down to the folder
+being viewed. This lets navigation go as deep as your `icons/` structure
+does, mirroring it exactly.
+
 | URL | Page |
 |-----|------|
 | `?` | Home — category list |
-| `?category=TV_Shows` | Category page |
-| `?category=TV_Shows&subcategory=Futurama` | Subcategory page |
-| `?category=TV_Shows&page=3` | Paginated category page |
-| `?category=TV_Shows&sort=date&order=desc` | Sorted category page |
+| `?path[]=TV_Shows` | Category page (its own images, plus its child folders as cards) |
+| `?path[]=TV_Shows&path[]=Futurama` | Subcategory page |
+| `?path[]=TV_Shows&path[]=Futurama&path[]=Season_1` | A folder nested two levels deep — works at any depth |
+| `?path[]=TV_Shows&page=3` | Paginated folder page |
+| `?path[]=TV_Shows&sort=date&order=desc` | Sorted folder page |
+
+**Legacy links:** `?category=TV_Shows&subcategory=Futurama` (the URL scheme
+used before folder-mirrored navigation was introduced) still resolves
+correctly, so existing bookmarks and external links keep working. All links
+rendered by Archivio itself use the `path[]` format going forward.
 
 ---
 

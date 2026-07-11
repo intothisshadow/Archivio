@@ -64,11 +64,10 @@ if ($realContentDir === false || !is_dir($realContentDir)) {
     // Read and validate query parameters
     // -----------------------------------------------------------------------
 
-    $category    = UrlService::getParam('category');
-    $subcategory = UrlService::getParam('subcategory');
-    $sort        = UrlService::getParam('sort', (string) $config['default_sort']);
-    $order       = UrlService::getParam('order', (string) $config['default_order']);
-    $page        = UrlService::getIntParam('page', 1);
+    $pathSegments = UrlService::getPathParam();
+    $sort         = UrlService::getParam('sort', (string) $config['default_sort']);
+    $order        = UrlService::getParam('order', (string) $config['default_order']);
+    $page         = UrlService::getIntParam('page', 1);
 
     if (!in_array($sort, ['name', 'date'], true)) {
         $sort = (string) $config['default_sort'];
@@ -78,11 +77,20 @@ if ($realContentDir === false || !is_dir($realContentDir)) {
         $order = (string) $config['default_order'];
     }
 
+    $enableSubcategories = (bool) $config['enable_subcategories'];
+
+    // When folder navigation is disabled, only the top-level category is
+    // addressable: every image beneath it, however deeply nested, is
+    // scanned and listed together on a single page (legacy flatten mode).
+    if (!$enableSubcategories && count($pathSegments) > 1) {
+        $pathSegments = [$pathSegments[0]];
+    }
+
     // -----------------------------------------------------------------------
     // Home page — category list
     // -----------------------------------------------------------------------
 
-    if ($category === '') {
+    if (empty($pathSegments)) {
         $categories = GalleryService::getCategories($realContentDir, $excludedDirs);
         $pageTitle  = (string) $config['site_title'];
         $content    = View::heading((string) $config['site_title'], $headingLevel)
@@ -90,88 +98,77 @@ if ($realContentDir === false || !is_dir($realContentDir)) {
             . View::categoryList($categories, $config);
     } else {
         // -------------------------------------------------------------------
-        // Category page
+        // Folder page — mirrors the currently viewed directory
         // -------------------------------------------------------------------
 
-        $categoryPath = PathService::resolveWithin($realContentDir, $category);
+        $resolvedPath = PathService::resolveWithin($realContentDir, ...$pathSegments);
 
-        if ($categoryPath === false) {
+        if ($resolvedPath === false) {
             $content = View::error('Category not found.');
         } else {
-            $categoryDisplay    = PathService::displayName($category);
-            $subcategoryDisplay = '';
-            $imagePath          = $categoryPath;
+            $displayNames = array_map(PathService::displayName(...), $pathSegments);
+            $pageTitle    = (string) end($displayNames);
+            $contentUrl   = (string) $config['content_url'];
 
-            // ---------------------------------------------------------------
-            // Subcategory resolution
-            // ---------------------------------------------------------------
+            // Folder-mirror mode (the default): only immediate child folders
+            // are listed as navigable cards, and only images sitting
+            // directly inside the current folder are shown — nothing from
+            // nested descendants is pulled up onto this page. Legacy
+            // flatten mode (enable_subcategories = false) never lists child
+            // folders and instead recursively scans everything beneath the
+            // single top-level category, matching the pre-existing behavior.
+            $childFolders = $enableSubcategories
+                ? GalleryService::getSubcategories($resolvedPath)
+                : [];
 
-            if ($subcategory !== '' && (bool) $config['enable_subcategories']) {
-                $subcategoryPath = PathService::resolveWithin($categoryPath, $subcategory);
+            $allImages = GalleryService::getImages(
+                $resolvedPath,
+                $realContentDir,
+                $contentUrl,
+                !$enableSubcategories,
+                $excludedDirs
+            );
+            $allImages = GalleryService::sortImages($allImages, $sort, $order);
 
-                if ($subcategoryPath === false) {
-                    $pageTitle = $categoryDisplay;
-                    $content   = View::error('Subcategory not found.');
-                } else {
-                    $subcategoryDisplay = PathService::displayName($subcategory);
-                    $imagePath          = $subcategoryPath;
-                }
+            $enablePagination = (bool) $config['enable_pagination'];
+
+            if ($enablePagination) {
+                $paginated   = GalleryService::paginate($allImages, $page, (int) $config['items_per_page']);
+                /** @var array<int, array{path: string, url: string, name: string, file: string, ext: string, mtime: int}> $pageImages */
+                $pageImages  = $paginated['items'];
+                $totalPages  = $paginated['pages'];
+                $currentPage = $paginated['page'];
+            } else {
+                $pageImages  = $allImages;
+                $totalPages  = 1;
+                $currentPage = 1;
             }
 
-            // ---------------------------------------------------------------
-            // Image discovery, sorting, pagination, and thumbnail resolution
-            // ---------------------------------------------------------------
-
-            if ($content === '') {
-                $contentUrl = (string) $config['content_url'];
-                $allImages  = GalleryService::getImages($imagePath, $realContentDir, $contentUrl);
-                $allImages  = GalleryService::sortImages($allImages, $sort, $order);
-
-                $pageTitle        = $subcategoryDisplay !== '' ? $subcategoryDisplay : $categoryDisplay;
-                $enablePagination = (bool) $config['enable_pagination'];
-
-                if ($enablePagination) {
-                    $paginated   = GalleryService::paginate($allImages, $page, (int) $config['items_per_page']);
-                    /** @var array<int, array{path: string, url: string, name: string, file: string, ext: string, mtime: int}> $pageImages */
-                    $pageImages  = $paginated['items'];
-                    $totalPages  = $paginated['pages'];
-                    $currentPage = $paginated['page'];
-                } else {
-                    $pageImages  = $allImages;
-                    $totalPages  = 1;
-                    $currentPage = 1;
-                }
-
-                // Resolve thumbnails for the current page only, so generation
-                // work is bounded to the images actually being displayed.
-                if (ThumbnailService::isEnabled($config)) {
-                    $pageImages = ThumbnailService::resolveAll($pageImages, $config, $realContentDir);
-                }
-
-                // When the lightbox is enabled, read the original image
-                // dimensions so PhotoSwipe can pre-size the overlay before the
-                // full image loads. Only the current page's images are processed.
-                if ($lightboxEnabled && ThumbnailService::isEnabled($config)) {
-                    $pageImages = ThumbnailService::resolveDimensions($pageImages);
-                }
-
-                $content = View::breadcrumb($category, $subcategory, $categoryDisplay, $subcategoryDisplay)
-                    . View::heading($pageTitle, $headingLevel);
-
-                if ($subcategory === '' && (bool) $config['enable_subcategories']) {
-                    $subcategories = GalleryService::getSubcategories($categoryPath);
-
-                    if (!empty($subcategories)) {
-                        $content .= View::subcategoryList($subcategories, $category, $config);
-                    }
-                }
-
-                $content .= View::sortControls($sort, $order, $category, $subcategory)
-                    . View::imageGrid($pageImages, $config)
-                    . View::pagination($currentPage, $totalPages, $category, $subcategory, $sort, $order);
-
-                $isGalleryPage = true;
+            // Resolve thumbnails for the current page only, so generation
+            // work is bounded to the images actually being displayed.
+            if (ThumbnailService::isEnabled($config)) {
+                $pageImages = ThumbnailService::resolveAll($pageImages, $config, $realContentDir);
             }
+
+            // When the lightbox is enabled, read the original image
+            // dimensions so PhotoSwipe can pre-size the overlay before the
+            // full image loads. Only the current page's images are processed.
+            if ($lightboxEnabled && ThumbnailService::isEnabled($config)) {
+                $pageImages = ThumbnailService::resolveDimensions($pageImages);
+            }
+
+            $content = View::breadcrumb($pathSegments)
+                . View::heading($pageTitle, $headingLevel);
+
+            if (!empty($childFolders)) {
+                $content .= View::folderList($childFolders, $pathSegments, $config);
+            }
+
+            $content .= View::sortControls($sort, $order, $pathSegments)
+                . View::imageGrid($pageImages, $config)
+                . View::pagination($currentPage, $totalPages, $pathSegments, $sort, $order);
+
+            $isGalleryPage = true;
         }
     }
 }

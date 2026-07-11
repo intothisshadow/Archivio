@@ -111,15 +111,19 @@ class View
     // -------------------------------------------------------------------------
 
     /**
-     * Render a breadcrumb trail for category and subcategory pages.
+     * Render a breadcrumb trail for the currently viewed folder.
+     *
+     * $pathSegments is the ordered list of raw directory names from the
+     * content root down to the current folder (as returned by
+     * UrlService::getPathParam()). Every segment except the last is a link
+     * to that ancestor folder; the last segment is the current page and is
+     * rendered as plain text.
+     *
+     * @param string[] $pathSegments
      */
-    public static function breadcrumb(
-        string $category,
-        string $subcategory,
-        string $categoryDisplay,
-        string $subcategoryDisplay
-    ): string {
-        if ($category === '') {
+    public static function breadcrumb(array $pathSegments): string
+    {
+        if (empty($pathSegments)) {
             return '';
         }
 
@@ -127,12 +131,19 @@ class View
         $html .= '<ol>' . "\n";
         $html .= '<li><a href="?">Home</a></li>' . "\n";
 
-        if ($subcategory !== '') {
-            $catUrl = self::esc(UrlService::categoryUrl($category));
-            $html  .= '<li><a href="' . $catUrl . '">' . self::esc($categoryDisplay) . '</a></li>' . "\n";
-            $html  .= '<li aria-current="page">' . self::esc($subcategoryDisplay) . '</li>' . "\n";
-        } else {
-            $html .= '<li aria-current="page">' . self::esc($categoryDisplay) . '</li>' . "\n";
+        $lastIndex  = count($pathSegments) - 1;
+        $crumbPath  = [];
+
+        foreach ($pathSegments as $index => $segment) {
+            $crumbPath[] = $segment;
+            $display     = self::esc(PathService::displayName($segment));
+
+            if ($index === $lastIndex) {
+                $html .= '<li aria-current="page">' . $display . '</li>' . "\n";
+            } else {
+                $url   = self::esc(UrlService::pathUrl($crumbPath));
+                $html .= '<li><a href="' . $url . '">' . $display . '</a></li>' . "\n";
+            }
         }
 
         $html .= '</ol>' . "\n";
@@ -173,7 +184,7 @@ class View
     }
 
     // -------------------------------------------------------------------------
-    // Category and subcategory lists
+    // Category and folder lists
     // -------------------------------------------------------------------------
 
     /**
@@ -190,17 +201,18 @@ class View
         }
 
         $showCounts = (bool) $config['show_image_counts'];
-        $enableSub  = (bool) $config['enable_subcategories'];
 
         $html = '<ul class="category-list">' . "\n";
 
         foreach ($categories as $cat) {
-            $url     = self::esc(UrlService::categoryUrl($cat['name']));
+            $url     = self::esc(UrlService::pathUrl([$cat['name']]));
             $display = self::esc($cat['display']);
             $count   = '';
 
             if ($showCounts) {
-                $n     = GalleryService::countImages($cat['path'], $enableSub);
+                // Recursive count: gives a total across the whole category
+                // tree regardless of how folder navigation is structured.
+                $n     = GalleryService::countImages($cat['path'], true);
                 $label = $n === 1 ? 'image' : 'images';
                 $count = ' <span class="count">(' . $n . ' ' . $label . ')</span>';
             }
@@ -217,30 +229,35 @@ class View
     }
 
     /**
-     * Render the subcategory list shown within a category page.
+     * Render the list of immediate child folders within the currently
+     * viewed folder. Used at every level of navigation (category,
+     * subcategory, and any deeper folder) so browsing mirrors the
+     * filesystem structure exactly — each folder card links one level
+     * deeper without flattening anything beneath it.
      *
-     * @param array<int, array{name: string, display: string, path: string}> $subcategories
+     * @param array<int, array{name: string, display: string, path: string}> $folders
+     * @param string[] $parentPath Path segments of the folder currently being viewed.
      * @param array<string, mixed> $config
      */
-    public static function subcategoryList(array $subcategories, string $category, array $config): string
+    public static function folderList(array $folders, array $parentPath, array $config): string
     {
-        if (empty($subcategories)) {
+        if (empty($folders)) {
             return '';
         }
 
         $showCounts = (bool) $config['show_image_counts'];
 
         $html  = '<section class="subcategory-section">' . "\n";
-        $html .= '<h2>Subcategories</h2>' . "\n";
+        $html .= '<h2>Folders</h2>' . "\n";
         $html .= '<ul class="subcategory-list">' . "\n";
 
-        foreach ($subcategories as $sub) {
-            $url     = self::esc(UrlService::subcategoryUrl($category, $sub['name']));
-            $display = self::esc($sub['display']);
+        foreach ($folders as $folder) {
+            $url     = self::esc(UrlService::pathUrl([...$parentPath, $folder['name']]));
+            $display = self::esc($folder['display']);
             $count   = '';
 
             if ($showCounts) {
-                $n     = GalleryService::countImages($sub['path'], false);
+                $n     = GalleryService::countImages($folder['path'], true);
                 $label = $n === 1 ? 'image' : 'images';
                 $count = ' <span class="count">(' . $n . ' ' . $label . ')</span>';
             }
@@ -263,12 +280,13 @@ class View
 
     /**
      * Render the sort field and direction controls.
+     *
+     * @param string[] $pathSegments Path segments of the folder currently being viewed.
      */
     public static function sortControls(
         string $currentSort,
         string $currentOrder,
-        string $category,
-        string $subcategory
+        array  $pathSegments
     ): string {
         $fields = ['name' => 'Name', 'date' => 'Date'];
 
@@ -280,7 +298,7 @@ class View
 
             // Clicking the active button toggles direction; clicking an inactive one resets to asc.
             $newOrder = ($isActive && $currentOrder === 'asc') ? 'desc' : 'asc';
-            $url      = self::esc(UrlService::pageUrl($category, $subcategory, 1, $field, $newOrder));
+            $url      = self::esc(UrlService::pathUrl($pathSegments, 1, $field, $newOrder));
 
             $ariaCurrent = $isActive ? ' aria-current="true"' : '';
             $activeClass = $isActive ? ' active' : '';
@@ -305,7 +323,7 @@ class View
     // -------------------------------------------------------------------------
 
     /**
-     * Render the image grid for a category or subcategory.
+     * Render the image grid for the currently viewed folder.
      *
      * Each image may carry a 'thumb_url' key set by ThumbnailService::resolveAll().
      * When 'thumb_url' differs from 'url', the thumbnail is wrapped in a link
@@ -381,12 +399,13 @@ class View
 
     /**
      * Render pagination navigation for multi-page image results.
+     *
+     * @param string[] $pathSegments Path segments of the folder currently being viewed.
      */
     public static function pagination(
         int    $currentPage,
         int    $totalPages,
-        string $category,
-        string $subcategory,
+        array  $pathSegments,
         string $sort,
         string $order
     ): string {
@@ -398,7 +417,7 @@ class View
 
         // Previous button
         if ($currentPage > 1) {
-            $url  = self::esc(UrlService::pageUrl($category, $subcategory, $currentPage - 1, $sort, $order));
+            $url  = self::esc(UrlService::pathUrl($pathSegments, $currentPage - 1, $sort, $order));
             $html .= '<a href="' . $url . '" class="pagination-btn" aria-label="Go to previous page">‹ Previous</a>' . "\n";
         }
 
@@ -407,7 +426,7 @@ class View
         $windowEnd   = min($totalPages, $currentPage + 4);
 
         if ($windowStart > 1) {
-            $url  = self::esc(UrlService::pageUrl($category, $subcategory, 1, $sort, $order));
+            $url  = self::esc(UrlService::pathUrl($pathSegments, 1, $sort, $order));
             $html .= '<a href="' . $url . '" class="pagination-page">1</a>' . "\n";
             if ($windowStart > 2) {
                 $html .= '<span class="pagination-ellipsis" aria-hidden="true">…</span>' . "\n";
@@ -418,7 +437,7 @@ class View
             if ($i === $currentPage) {
                 $html .= '<span class="pagination-page current" aria-current="page">' . $i . '</span>' . "\n";
             } else {
-                $url  = self::esc(UrlService::pageUrl($category, $subcategory, $i, $sort, $order));
+                $url  = self::esc(UrlService::pathUrl($pathSegments, $i, $sort, $order));
                 $html .= '<a href="' . $url . '" class="pagination-page" aria-label="Go to page ' . $i . '">' . $i . '</a>' . "\n";
             }
         }
@@ -427,13 +446,13 @@ class View
             if ($windowEnd < $totalPages - 1) {
                 $html .= '<span class="pagination-ellipsis" aria-hidden="true">…</span>' . "\n";
             }
-            $url  = self::esc(UrlService::pageUrl($category, $subcategory, $totalPages, $sort, $order));
+            $url  = self::esc(UrlService::pathUrl($pathSegments, $totalPages, $sort, $order));
             $html .= '<a href="' . $url . '" class="pagination-page" aria-label="Go to page ' . $totalPages . '">' . $totalPages . '</a>' . "\n";
         }
 
         // Next button
         if ($currentPage < $totalPages) {
-            $url  = self::esc(UrlService::pageUrl($category, $subcategory, $currentPage + 1, $sort, $order));
+            $url  = self::esc(UrlService::pathUrl($pathSegments, $currentPage + 1, $sort, $order));
             $html .= '<a href="' . $url . '" class="pagination-btn" aria-label="Go to next page">Next ›</a>' . "\n";
         }
 

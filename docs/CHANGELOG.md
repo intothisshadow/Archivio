@@ -2,6 +2,27 @@
 
 All notable changes to Archivio are documented here.
 
+## [1.1.0] — 2026-07-11
+
+### Changed
+
+- **Category and subcategory pages no longer flatten nested subdirectories onto one page.** The frontend now mirrors the `icons/` directory structure exactly: each folder page shows its immediate child folders as clickable cards plus any images placed directly inside it, and images from deeper folders only appear once you browse into them. This replaces the recursive flattening introduced earlier in this same Unreleased cycle.
+- `index.php`: the two-level `category`/`subcategory` query parameters were replaced with a generic, repeatable `path[]` array parameter (`UrlService::getPathParam()`) representing an ordered list of directory names from the content root down to the folder being viewed. Navigation is no longer limited to two levels — any folder depth present in `icons/` is browsable. `PathService::resolveWithin($realContentDir, ...$pathSegments)` resolves and security-checks the whole path in a single call using its existing variadic signature. Links generated with the legacy `?category=X&subcategory=Y` scheme still resolve correctly via a fallback in `getPathParam()`.
+- `index.php`: folder pages now call `GalleryService::getSubcategories()` (unchanged — already non-recursive) to render child-folder cards, and call `GalleryService::getImages()` with `$recursive = false` so only images sitting directly inside the currently viewed folder are listed. Setting `enable_subcategories` to `false` keeps the prior flatten behavior exactly: only the top-level category is addressable and `getImages()` is called with `$recursive = true`, scanning every image beneath it regardless of nesting depth.
+- `UrlService`: `categoryUrl()`, `subcategoryUrl()`, and `pageUrl()` were replaced by a single `pathUrl(array $path, int $page = 1, string $sort = '', string $order = ''): string`, which builds links from a path-segment array instead of separate category/subcategory strings.
+- `View::breadcrumb()`: now accepts the full path-segment array and renders one crumb per segment, so breadcrumbs extend automatically to any folder depth (e.g. `Home > Star Trek Voyager > Season 4 > 4x21 The Omega Directive`).
+- `View::subcategoryList()` was renamed to `View::folderList()` and now renders child-folder cards for the currently viewed folder at any depth, not just the level directly beneath a category. Its heading text changed from "Subcategories" to "Folders"; CSS class names (`.subcategory-section`, `.subcategory-list`) are unchanged.
+- `View::sortControls()` and `View::pagination()`: now build their links from a path-segment array instead of separate `$category` / `$subcategory` string parameters.
+
+### Added
+
+- `UrlService::getPathParam(): array`: reads and sanitizes the `path[]` query parameter into an ordered list of directory names, with a fallback to the legacy `category` / `subcategory` parameters when `path` is absent.
+- `GalleryService::getImages()`: now accepts two new optional parameters, `bool $recursive = false` and `array $excludePaths = []`. When `$recursive` is `true`, images are discovered using `RecursiveDirectoryIterator` wrapped in a `RecursiveCallbackFilterIterator`, so every subdirectory beneath the scanned path is included, not just the top level. Directories whose real path is listed in `$excludePaths` (such as thumbnail or cache folders) are pruned before Archivio descends into them, and a visited-path guard prevents symlink cycles. Duplicate entries are filtered by real path, and every discovered file is still verified to be within the configured content directory via `PathService::isWithin()`. The default remains non-recursive, preserving prior behavior for any other caller.
+
+### Changed
+
+- `index.php`: category and subcategory pages now call `GalleryService::getImages()` with `$recursive = true` and the already-computed `$excludedDirs`, so images nested arbitrarily deep beneath the currently selected category or subcategory are discovered and displayed together. Sorting, pagination, thumbnail resolution, and lightbox dimension resolution continue to operate on the resulting merged list exactly as before. Category and subcategory navigation links are unchanged — only the image listing for the currently open folder now scans deeper.
+
 ## [1.0.1] — 2026-06-25
 
 ### Security
