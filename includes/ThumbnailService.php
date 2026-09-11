@@ -417,24 +417,18 @@ class ThumbnailService
         $dst = imagecreatetruecolor($targetW, $targetH);
 
         if ($dst === false) {
-            imagedestroy($src);
             return false;
         }
 
         self::gdPrepareTransparency($dst, $outputExt);
 
         $success = imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $srcW, $srcH);
-        imagedestroy($src);
 
         if (!$success) {
-            imagedestroy($dst);
             return false;
         }
 
-        $saved = self::gdSave($dst, $cachePath, $outputExt, $quality);
-        imagedestroy($dst);
-
-        return $saved;
+        return self::gdSave($dst, $cachePath, $outputExt, $quality);
     }
 
     /**

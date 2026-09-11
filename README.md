@@ -8,7 +8,7 @@ A lightweight, file-based PHP gallery for displaying images — icons, avatars, 
 
 ## Requirements
 
-- PHP 8.2, 8.3, or 8.4
+- PHP 8.2, 8.3, 8.4, or 8.5
 - A web server (Apache, Nginx, Caddy, or PHP's built-in server)
 - The `fileinfo` PHP extension (enabled by default in most distributions)
 - **For automatic thumbnail generation (optional):** GD or Imagick PHP extension
@@ -322,6 +322,10 @@ In integration mode, Archivio automatically injects a minimal inline `<style>` b
 
 Do not link `assets/styles.css` in your header; it is intended for standalone mode only and would conflict with your site's styles.
 
+**3. All output sits inside a `.archivio-gallery` wrapper.**
+
+Everything Archivio renders in integration mode — heading, breadcrumb, sort controls, image grid, pagination, and any empty/error message — is wrapped in a single `<div class="archivio-gallery">`. This keeps Archivio's markup from ever landing as a bare direct child of your page's own layout element (e.g. `<main>`), which matters if your site's stylesheet uses structural selectors like `main > p:first-of-type` for decorative effects (drop caps, etc.) that could otherwise catch Archivio's own paragraphs by accident. You can also use `.archivio-gallery` as a scoping hook for your own CSS if you want rules that apply only to gallery pages.
+
 **Example header include pattern (`skinnerhead.php`):**
 
 ```php
@@ -435,6 +439,15 @@ The grid uses CSS custom properties for its core dimensions. Override them on `:
 ```css
 .empty-message { } /* "No images found in this category." */
 .error-message { } /* "Category not found.", etc. */
+```
+
+### Integration mode only
+
+This class is only present when `integration_mode` is `true`.
+
+```css
+.archivio-gallery { } /* wraps all gallery output — heading, breadcrumb, sort
+                         controls, grid, pagination, empty/error messages */
 ```
 
 ### Standalone mode only

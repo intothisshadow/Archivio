@@ -3,6 +3,8 @@
 /**
  * Archivio
  *
+ * @version 1.1.0
+ *
  * Copyright (C) 2025 Ariane
  * SPDX-License-Identifier: GPL-3.0-only
  *

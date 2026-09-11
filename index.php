@@ -3,6 +3,8 @@
 /**
  * Archivio
  *
+ * @version 1.1.0
+ *
  * Copyright (C) 2025 Ariane
  * SPDX-License-Identifier: GPL-3.0-only
  *
@@ -241,7 +243,16 @@ if ($integrationMode) {
         echo $lightboxConfigScript;
     }
 
+    // Wrap all gallery output in a stable container so it is never a bare
+    // direct child of the host page's own layout element (e.g. <main>).
+    // Host stylesheets sometimes target structural positions like
+    // "main > p:first-of-type" for decorative effects (drop caps, etc.);
+    // without this wrapper, Archivio's own headings/messages/paragraphs
+    // could accidentally match those selectors. Site owners can hang their
+    // own styling off .archivio-gallery without affecting anything else.
+    echo '<div class="archivio-gallery">' . "\n";
     echo $content;
+    echo '</div><!-- /.archivio-gallery -->' . "\n";
 
     if ($footInclude !== '' && is_file($footInclude)) {
         require $footInclude;

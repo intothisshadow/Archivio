@@ -2,6 +2,23 @@
 
 All notable changes to Archivio are documented here.
 
+## [Unreleased]
+
+### Added
+
+- `index.php`: added an `@version` tag (currently `1.1.0`) to the file's header docblock, matching `config.php`'s existing `@version` tag. Kept in sync with `version.php` on every version bump.
+- `version.php`: new file, single source of truth for the application version (`1.1.0`), returning a plain string. Archivio has no admin panel or public-facing version display, so this exists for any future code that needs to read the running version programmatically (an update checker, debug output, log lines, etc.) instead of hardcoding it. `README.md`'s **Version:** line and the `@version` docblock tags in both `config.php` and `index.php` remain the human-facing copies, kept in sync with this file (per the file's own docblock checklist and `CLAUDE.md`) on every version bump.
+- `config.php`: added an `@version` tag (currently `1.1.0`) to the file's header docblock, alongside the existing copyright/license/URL information, so the running config's version can be identified at a glance without checking `README.md`.
+
+### Changed
+
+- `index.php` (integration mode): all gallery output is now wrapped in `<div class="archivio-gallery">…</div>` instead of being echoed directly into the host page. Previously, Archivio's own markup (headings, breadcrumb, empty-state `<p class="empty-message">`, etc.) could land as a bare direct child of the host site's layout element (e.g. `<main>`), which sometimes collided with host stylesheet selectors that target structural positions such as `main > p:first-of-type` for decorative effects. The new wrapper gives host stylesheets a stable, predictable attachment point and insulates Archivio's content from this class of collision going forward. Standalone mode is unaffected — `View::header()`/`View::footer()` already provide their own `<main class="content">` wrapper.
+- Supported PHP range widened to include PHP 8.5, alongside the existing 8.2–8.4 support. PHP 8.4 remains the primary development target.
+
+### Fixed
+
+- `ThumbnailService::generateWithGd()`: removed four `imagedestroy()` calls, which have had no effect since PHP 8.0 (`GdImage` is a garbage-collected object) and started emitting an `E_DEPRECATED` warning under PHP 8.5.
+
 ## [1.1.0] — 2026-07-11
 
 ### Changed
