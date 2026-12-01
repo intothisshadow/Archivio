@@ -18,6 +18,17 @@ declare(strict_types=1);
 class PathService
 {
     /**
+     * Return true when $segment can name a single visible file or directory.
+     * Rejects empty, hidden (including "." and ".."), and multi-part names.
+     */
+    public static function isValidSegment(string $segment): bool
+    {
+        return $segment !== ''
+            && !str_starts_with($segment, '.')
+            && strpbrk($segment, "/\\\0") === false;
+    }
+
+    /**
      * Resolve a path formed by joining $base with $parts and confirm it stays
      * within $base. Returns the real path on success, false on failure.
      */
@@ -33,8 +44,7 @@ class PathService
             if ($part === '') {
                 continue;
             }
-            // Reject parts that look like path traversal sequences.
-            if (str_contains($part, '/') || str_contains($part, '\\') || $part === '..') {
+            if (!self::isValidSegment($part)) {
                 return false;
             }
             $joined .= DIRECTORY_SEPARATOR . $part;
@@ -61,6 +71,23 @@ class PathService
         $base = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
 
         return str_starts_with($path . DIRECTORY_SEPARATOR, $base);
+    }
+
+    /**
+     * Return true when $path is one of the excluded directories or inside one.
+     * All arguments must already be resolved real paths.
+     *
+     * @param string[] $excludePaths
+     */
+    public static function isExcluded(string $path, array $excludePaths): bool
+    {
+        foreach ($excludePaths as $excluded) {
+            if (self::isWithin($excluded, $path)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -56,7 +56,7 @@
 
 1. Check `show_image_counts` is `true` in `config.php`.
 2. Image counts include only files with supported extensions. Files with other extensions are not counted.
-3. When `enable_subcategories` is `true`, the count on the home page includes images in all subcategories. When `false`, only direct images in the category are counted.
+3. Counts always include images in all subfolders, so a count can be higher than the number of images shown on the folder's own page.
 
 ---
 
@@ -85,7 +85,7 @@
 **A URL with a legitimate category name produces an error page.**
 
 1. Check that `content_dir` resolves correctly with `realpath()` — symlinks are followed but the resolved path must match the directory you intend.
-2. Category and subcategory names in URLs may only contain alphanumeric characters, spaces, underscores, and hyphens. Other characters are stripped during sanitisation.
+2. Hidden folders (names beginning with `.`), folder names containing a backslash, thumbnail folders, and symlinks that lead outside `content_dir` cannot be opened.
 
 ---
 

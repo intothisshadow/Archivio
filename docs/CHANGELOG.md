@@ -22,6 +22,9 @@ All notable changes to Archivio are documented here.
 
 ### Fixed
 
+- Folders with characters such as `.`, `'`, `&` or `ä` in their names can now be opened. Previously they showed "Category not found", or opened a different folder with a similar name. Folder paths are now validated instead of having characters removed.
+- Thumbnail folders inside the content directory can no longer be opened by URL, and are no longer listed as subfolders.
+- `docs/TROUBLESHOOTING.md`: corrected the description of image counts, which always include subfolders.
 - `ThumbnailService::generateWithGd()`: removed four `imagedestroy()` calls, which have had no effect since PHP 8.0 (`GdImage` is a garbage-collected object) and started emitting an `E_DEPRECATED` warning under PHP 8.5.
 
 ## [1.1.0] — 2026-07-11

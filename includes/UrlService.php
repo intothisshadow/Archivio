@@ -46,14 +46,17 @@ class UrlService
     }
 
     /**
-     * Read the current folder path from $_GET['path'], sanitizing each
-     * segment individually. Each element represents one directory name, from
+     * Read the current folder path from $_GET['path']. Each element represents one directory name, from
      * the content root down to the currently viewed folder — e.g.
      * ?path[]=Star_Trek_Voyager&path[]=Season4 becomes ['Star_Trek_Voyager', 'Season4'].
      *
      * Falls back to the legacy 'category' / 'subcategory' query parameters
      * when 'path' is absent, so links generated before folder-mirrored
      * navigation was introduced keep working.
+     *
+     * Segments are returned unmodified so that any directory name can be
+     * addressed. Resolve them with PathService::resolveWithin() before use,
+     * and escape them before output.
      *
      * @return string[]
      */
@@ -63,17 +66,11 @@ class UrlService
             $segments = [];
 
             foreach ($_GET['path'] as $segment) {
-                if (!is_string($segment)) {
+                if (!is_string($segment) || $segment === '') {
                     continue;
                 }
 
-                $clean = self::sanitize($segment);
-
-                if ($clean === '') {
-                    continue;
-                }
-
-                $segments[] = $clean;
+                $segments[] = $segment;
             }
 
             return $segments;
@@ -81,12 +78,12 @@ class UrlService
 
         // Legacy fallback: ?category=X&subcategory=Y
         $legacy   = [];
-        $category = self::getParam('category');
+        $category = self::getRawParam('category');
 
         if ($category !== '') {
             $legacy[] = $category;
 
-            $subcategory = self::getParam('subcategory');
+            $subcategory = self::getRawParam('subcategory');
 
             if ($subcategory !== '') {
                 $legacy[] = $subcategory;
@@ -94,6 +91,11 @@ class UrlService
         }
 
         return $legacy;
+    }
+
+    private static function getRawParam(string $name): string
+    {
+        return isset($_GET[$name]) && is_string($_GET[$name]) ? $_GET[$name] : '';
     }
 
     /**

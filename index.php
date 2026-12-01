@@ -105,7 +105,11 @@ if ($realContentDir === false || !is_dir($realContentDir)) {
 
         $resolvedPath = PathService::resolveWithin($realContentDir, ...$pathSegments);
 
-        if ($resolvedPath === false) {
+        if (
+            $resolvedPath === false
+            || !is_dir($resolvedPath)
+            || PathService::isExcluded($resolvedPath, $excludedDirs)
+        ) {
             $content = View::error('Category not found.');
         } else {
             $displayNames = array_map(PathService::displayName(...), $pathSegments);
@@ -120,7 +124,7 @@ if ($realContentDir === false || !is_dir($realContentDir)) {
             // folders and instead recursively scans everything beneath the
             // single top-level category, matching the pre-existing behavior.
             $childFolders = $enableSubcategories
-                ? GalleryService::getSubcategories($resolvedPath)
+                ? GalleryService::getSubcategories($resolvedPath, $excludedDirs)
                 : [];
 
             $allImages = GalleryService::getImages(

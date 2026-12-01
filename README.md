@@ -54,7 +54,7 @@ icons/
 - **Each folder page shows only what is directly inside that folder:** its immediate child folders as clickable cards, and the images placed directly inside it. Images inside a *deeper* folder never appear on a parent folder's page — a folder such as `icons/TV_Shows/Character_A/Season_1/icon.png` only shows up when you browse into `Season_1` itself.
 - **Images placed directly** inside any folder (including a category with subfolders) are displayed on that folder's page, below any child-folder cards.
 - Setting `enable_subcategories` to `false` disables folder navigation entirely: each top-level category becomes a single flattened page listing every image beneath it, however deeply nested, exactly as in earlier versions.
-- Name folders using only the letters A–Z, numbers, spaces, underscores and hyphens. A folder with any other character in its name (such as `.`, `'`, `&` or `ä`) appears in the list but cannot be opened.
+- Folder names can contain any characters your server allows, such as `.`, `'`, `&` or `ä`. Names containing a backslash cannot be opened.
 - Underscores and hyphens in directory and file names are converted to spaces for display.
 - Hidden files and directories (names beginning with `.`) are ignored.
 - Files with unsupported extensions are ignored.
@@ -589,7 +589,7 @@ The MIT license is compatible with GPL-3.0. PhotoSwipe is only loaded when the l
 
 ## Security Notes
 
-- All `$_GET` parameters are sanitized before use.
+- All `$_GET` parameters are validated before use. Hidden folders and thumbnail folders cannot be opened by URL.
 - All filesystem paths are validated against the configured content directory using `realpath()`.
 - Directory traversal sequences in query parameters are rejected.
 - All HTML output is escaped with `htmlspecialchars()`.

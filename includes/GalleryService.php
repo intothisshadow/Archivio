@@ -104,9 +104,10 @@ class GalleryService
      * Return all second-level directories within a category directory as
      * subcategories, sorted by name. Hidden directories are excluded.
      *
+     * @param string[] $excludePaths Absolute real paths to exclude.
      * @return array<int, array{name: string, display: string, path: string}>
      */
-    public static function getSubcategories(string $categoryPath): array
+    public static function getSubcategories(string $categoryPath, array $excludePaths = []): array
     {
         if (!is_dir($categoryPath)) {
             return [];
@@ -128,7 +129,7 @@ class GalleryService
 
             $realPath = $item->getRealPath();
 
-            if ($realPath === false) {
+            if ($realPath === false || in_array($realPath, $excludePaths, true)) {
                 continue;
             }
 
