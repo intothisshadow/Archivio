@@ -247,8 +247,7 @@ class View
 
         $showCounts = (bool) $config['show_image_counts'];
 
-        $html  = '<section class="subcategory-section">' . "\n";
-        $html .= '<h2>Folders</h2>' . "\n";
+        $html  = '<section class="subcategory-section" aria-label="Folders">' . "\n";
         $html .= '<ul class="subcategory-list">' . "\n";
 
         foreach ($folders as $folder) {

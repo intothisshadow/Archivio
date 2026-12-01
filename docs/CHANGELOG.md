@@ -16,6 +16,7 @@ All notable changes to Archivio are documented here.
 
 ### Changed
 
+- Folder pages no longer show a "Folders" heading above the list of folders.
 - `README.md`: corrected the folder page layout and `enable_subcategories` descriptions, documented which characters folder names may use, and moved the file and class reference to `docs/ARCHITECTURE.md`.
 - `config.php` now holds defaults only. `integration_mode` is `false` and `head_include` / `foot_include` are empty, matching the documented defaults.
 - `index.php` (integration mode): all gallery output is now wrapped in `<div class="archivio-gallery">…</div>` instead of being echoed directly into the host page. Previously, Archivio's own markup (headings, breadcrumb, empty-state `<p class="empty-message">`, etc.) could land as a bare direct child of the host site's layout element (e.g. `<main>`), which sometimes collided with host stylesheet selectors that target structural positions such as `main > p:first-of-type` for decorative effects. The new wrapper gives host stylesheets a stable, predictable attachment point and insulates Archivio's content from this class of collision going forward. Standalone mode is unaffected — `View::header()`/`View::footer()` already provide their own `<main class="content">` wrapper.
