@@ -8,7 +8,7 @@ A lightweight, file-based PHP gallery for displaying images — icons, avatars, 
 
 ## Requirements
 
-- PHP 8.2, 8.3, 8.4, or 8.5
+- PHP 8.2, 8.3, 8.4, 8.5, or 8.6
 - A web server (Apache, Nginx, Caddy, or PHP's built-in server)
 - The `fileinfo` PHP extension (enabled by default in most distributions)
 - **For automatic thumbnail generation (optional):** GD or Imagick PHP extension
@@ -19,7 +19,7 @@ A lightweight, file-based PHP gallery for displaying images — icons, avatars, 
 ## Installation
 
 1. Upload the contents of the `Archivio/` directory to your web server.
-2. Create subdirectories inside `icons/` for each category of images. You can also name `icons` anything you want.
+2. Create subdirectories inside `icons/` for each category of images. To use another folder name, set `content_dir` and `content_url` in [your settings](#your-settings).
 3. Place image files into the category directories.
 4. Open the site in a browser.
 
@@ -36,49 +36,25 @@ No database setup or configuration is required for a default installation. To ch
 
 ---
 
-## Directory Structure
+## Organising Your Images
 
 ```
-/
-├── index.php
-├── config.php                ← default settings
-├── config.local.example.php
-├── config.local.php          ← your settings (you create this)
-├── includes/
-│   ├── ConfigService.php
-│   ├── GalleryService.php
-│   ├── PathService.php
-│   ├── ThumbnailService.php
-│   ├── UrlService.php
-│   └── View.php
-├── assets/
-│   ├── styles.css
-│   └── lightbox.js          ← PhotoSwipe initialiser (loaded when lightbox is enabled)
-├── icons/
-│   ├── Category_One/
-│   │   ├── image.png
-│   │   └── Subcategory/
-│   │       └── icon.webp
-│   └── Category_Two/
-│       └── avatar.gif
-├── thumbnails/          ← user-supplied thumbnails (optional)
-│   └── Category_One/
-│       └── image.webp
-├── thumbnail_cache/     ← generated thumbnail cache (optional, must be writable)
-│   └── Category_One/
-│       └── image_png.webp
-└── docs/
-    ├── CHANGELOG.md
-    ├── HISTORY.md
-    └── TROUBLESHOOTING.md
+icons/
+├── Category_One/
+│   ├── image.png
+│   └── Subcategory/
+│       └── icon.webp
+└── Category_Two/
+    └── avatar.gif
 ```
 
 ### Content Rules
 
 - **The `icons/` folder structure is mirrored exactly.** Every directory level becomes a navigable folder — first-level directories are categories, and every directory beneath them (subcategories, episode folders, or any depth you like) is browsable the same way. There is no fixed depth limit.
 - **Each folder page shows only what is directly inside that folder:** its immediate child folders as clickable cards, and the images placed directly inside it. Images inside a *deeper* folder never appear on a parent folder's page — a folder such as `icons/TV_Shows/Character_A/Season_1/icon.png` only shows up when you browse into `Season_1` itself.
-- **Images placed directly** inside any folder (including a category with subfolders) are displayed on that folder's page, above any child-folder cards.
+- **Images placed directly** inside any folder (including a category with subfolders) are displayed on that folder's page, below any child-folder cards.
 - Setting `enable_subcategories` to `false` disables folder navigation entirely: each top-level category becomes a single flattened page listing every image beneath it, however deeply nested, exactly as in earlier versions.
+- Name folders using only the letters A–Z, numbers, spaces, underscores and hyphens. A folder with any other character in its name (such as `.`, `'`, `&` or `ä`) appears in the list but cannot be opened.
 - Underscores and hyphens in directory and file names are converted to spaces for display.
 - Hidden files and directories (names beginning with `.`) are ignored.
 - Files with unsupported extensions are ignored.
@@ -147,7 +123,7 @@ Any setting in the tables below can be used. Settings you leave out keep their d
 | Key                    | Type | Default | Description |
 |------------------------|------|---------|-------------|
 | `enable_pagination`    | bool | `true`  | Set `false` to show all images on one page. |
-| `enable_subcategories` | bool | `true`  | Set `false` to ignore second-level directories. |
+| `enable_subcategories` | bool | `true`  | Set `false` to turn off folder navigation: each category becomes one page listing every image beneath it. |
 | `show_image_counts`    | bool | `true`  | Show the number of images next to each category name. |
 | `enable_lazy_loading`  | bool | `true`  | Add `loading="lazy"` to images. |
 
@@ -448,11 +424,12 @@ The grid uses CSS custom properties for its core dimensions. Override them on `:
 
 ```css
 /* Home page */
+.site-description { } /* wraps site_description */
 .category-list { }
 .category-list li { }
 .category-list a { }
 
-/* Subcategory section within a category page */
+/* Child folder section on a folder page */
 .subcategory-section { }
 .subcategory-list { }
 .subcategory-list li { }
@@ -561,16 +538,11 @@ Then open `http://localhost:8080/` in a browser.
 
 ---
 
-## Class Reference
+## More Documentation
 
-| Class              | Responsibility |
-|--------------------|----------------|
-| `GalleryService`   | Category and image discovery, sorting, pagination, image counting. |
-| `PathService`      | Secure path resolution and path-to-URL conversion. |
-| `ConfigService`    | Loading default and local settings. |
-| `ThumbnailService` | Thumbnail resolution, automatic generation, and cache management. |
-| `UrlService`       | Query parameter sanitization and URL generation. |
-| `View`             | HTML rendering helpers; all output is escaped. |
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Architecture](docs/ARCHITECTURE.md) (for developers)
 
 ---
 
@@ -601,7 +573,7 @@ Archivio is free software, released under the **GNU General Public License v3.0 
 - Provide the complete corresponding source code (or a written offer to do so).
 - Preserve all existing copyright notices and license headers.
 - Distribute any modified versions under the same GPL-3.0 terms.
-- Include a copy of the `LICENSE` file with every distribution.
+- Include a copy of the `LICENSE.md` file with every distribution.
 
 The full license text is in the [`LICENSE.md`](LICENSE.md) file at the root of the repository, and online at <https://www.gnu.org/licenses/gpl-3.0.html>.
 
