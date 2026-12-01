@@ -18,14 +18,14 @@ declare(strict_types=1);
 // Bootstrap
 // ---------------------------------------------------------------------------
 
-/** @var array<string, mixed> $config */
-$config = require __DIR__ . '/config.php';
-
+require __DIR__ . '/includes/ConfigService.php';
 require __DIR__ . '/includes/PathService.php';
 require __DIR__ . '/includes/UrlService.php';
 require __DIR__ . '/includes/GalleryService.php';
 require __DIR__ . '/includes/ThumbnailService.php';
 require __DIR__ . '/includes/View.php';
+
+$config = ConfigService::load(__DIR__);
 
 // ---------------------------------------------------------------------------
 // Validate content directory

@@ -1,5 +1,15 @@
 # Troubleshooting
 
+## My settings are ignored
+
+**Changes in `config.local.php` have no effect.**
+
+1. Check the file is named exactly `config.local.php` and sits next to `config.php`.
+2. Check it starts with `<?php` and returns an array (`return [ ... ];`).
+3. Look in the PHP error log for a line starting `Archivio: config.local.php ignored`. It gives the reason.
+
+---
+
 ## Images are not displaying
 
 **The image files are present but nothing appears in the grid.**

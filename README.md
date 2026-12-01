@@ -23,7 +23,16 @@ A lightweight, file-based PHP gallery for displaying images — icons, avatars, 
 3. Place image files into the category directories.
 4. Open the site in a browser.
 
-No database setup or configuration is required for a default installation.
+No database setup or configuration is required for a default installation. To change settings, see [Your settings](#your-settings).
+
+---
+
+## Updating
+
+1. Upload the new files over the old ones.
+2. Do not delete or overwrite your `config.local.php`, `icons/` or thumbnail folders.
+
+**Updating from 1.1.0 or earlier:** updating overwrites `config.php`. Before uploading, copy the settings you changed into a new [`config.local.php`](#your-settings) file. This includes the integration mode settings if you use them: integration mode is now off by default.
 
 ---
 
@@ -32,8 +41,11 @@ No database setup or configuration is required for a default installation.
 ```
 /
 ├── index.php
-├── config.php
+├── config.php                ← default settings
+├── config.local.example.php
+├── config.local.php          ← your settings (you create this)
 ├── includes/
+│   ├── ConfigService.php
 │   ├── GalleryService.php
 │   ├── PathService.php
 │   ├── ThumbnailService.php
@@ -88,7 +100,23 @@ No database setup or configuration is required for a default installation.
 
 ## Configuration
 
-All settings live in `config.php`. Users should only ever need to edit this file.
+### Your settings
+
+`config.php` holds the default for every setting and is replaced on each update, so don't edit it. Put your own settings in `config.local.php`, in the same folder:
+
+1. Copy `config.local.example.php` to `config.local.php`.
+2. List only the settings you want to change.
+
+```php
+<?php
+
+return [
+    'site_title'       => 'My Icons',
+    'site_description' => 'Free icons. Please credit if you use them.',
+];
+```
+
+Any setting in the tables below can be used. Settings you leave out keep their defaults, including new settings added by later versions. If `config.local.php` contains an error, Archivio ignores the whole file, uses the defaults and writes the reason to the PHP error log.
 
 ### General
 
@@ -188,7 +216,7 @@ The lightbox uses **PhotoSwipe v5**, loaded from the jsDelivr CDN. No local file
 ### Enabling the lightbox
 
 1. Enable thumbnails (user-supplied or generated — see the Thumbnails section).
-2. Set `enable_lightbox => true` in `config.php`.
+2. Set `enable_lightbox => true` in `config.local.php`.
 
 ### Lightbox configuration
 
@@ -230,7 +258,7 @@ To store images outside the web root, set `content_dir` to an absolute path and 
 
 ### User-supplied thumbnail workflow
 
-1. Enable user thumbnails in `config.php`:
+1. Enable user thumbnails in `config.local.php`:
 
 ```php
 'enable_user_thumbnails' => true,
@@ -256,7 +284,7 @@ thumbnails/
 
 ### Automatic thumbnail generation workflow
 
-1. Enable generation in `config.php`:
+1. Enable generation in `config.local.php`:
 
 ```php
 'enable_thumbnail_generation' => true,
@@ -306,7 +334,7 @@ When `integration_mode` is `true`, `index.php` skips `View::header()` and `View:
 
 ### Setup
 
-**1. Enable integration mode in `config.php`:**
+**1. Enable integration mode in `config.local.php`:**
 
 ```php
 'integration_mode' => true,
@@ -539,6 +567,7 @@ Then open `http://localhost:8080/` in a browser.
 |--------------------|----------------|
 | `GalleryService`   | Category and image discovery, sorting, pagination, image counting. |
 | `PathService`      | Secure path resolution and path-to-URL conversion. |
+| `ConfigService`    | Loading default and local settings. |
 | `ThumbnailService` | Thumbnail resolution, automatic generation, and cache management. |
 | `UrlService`       | Query parameter sanitization and URL generation. |
 | `View`             | HTML rendering helpers; all output is escaped. |

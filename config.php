@@ -10,6 +10,9 @@
  *
  * https://coding.unloved-heart.net/scripts/archivio
  * https://github.com/intothisshadow/Archivio
+ *
+ * Default settings. Updates overwrite this file: put your own settings in
+ * config.local.php (see config.local.example.php).
  */
 
 declare(strict_types=1);
@@ -169,17 +172,17 @@ return [
     // built-in HTML document shell. When enabled, index.php includes the files
     // specified by head_include and foot_include instead of calling
     // View::header() and View::footer().
-    'integration_mode' => true,
+    'integration_mode' => false,
 
     // Absolute filesystem path to your site's header include file.
     // Required when integration_mode is true.
     // Example: __DIR__ . '/../skinnerhead.php'
-    'head_include'     => __DIR__ . '/../skinnerhead.php',
+    'head_include'     => '',
 
     // Absolute filesystem path to your site's footer include file.
     // Required when integration_mode is true.
     // Example: __DIR__ . '/../skinnerfoot.php'
-    'foot_include'     => __DIR__ . '/../skinnerfoot.php',
+    'foot_include'     => '',
 
     // The PHP variable name your header include expects for the page title.
     // Archivio will set this variable before including head_include.
