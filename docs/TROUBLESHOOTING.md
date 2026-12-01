@@ -101,6 +101,16 @@
 
 ---
 
+## On-demand thumbnails are broken or full size
+
+**`enable_on_demand_thumbnails` is true but thumbnails do not appear as expected.**
+
+1. If every thumbnail is broken, confirm `thumb.php` is uploaded and that `thumbnail_endpoint_url` points to it.
+2. If full-size originals are shown instead, check that GD or Imagick is installed and supports your `thumbnail_format`. Look in the PHP error log for lines starting `Archivio thumbnail:`.
+3. If only some large images are broken, they may need more memory than PHP's `memory_limit` allows.
+
+---
+
 ## Thumbnail cache directory appears as a category
 
 **The `thumbnail_cache/` or `thumbnails/` folder shows up in the category list.**
@@ -140,7 +150,7 @@ This happens when a thumbnail directory is placed inside the `icons/` content di
 
 **No thumbnails, no lightbox.** 
 
-1. The lightbox only activates when at least one thumbnail source is enabled (`enable_user_thumbnails` or `enable_thumbnail_generation`).
+1. The lightbox only activates when at least one thumbnail source is enabled (`enable_user_thumbnails`, `enable_thumbnail_generation` or `enable_on_demand_thumbnails`).
 
 **Dimensions look wrong briefly on open.** 
 

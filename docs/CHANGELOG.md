@@ -8,6 +8,7 @@ All notable changes to Archivio are documented here.
 
 ### Added
 
+- On-demand thumbnails: with `enable_on_demand_thumbnails`, the new `thumb.php` creates thumbnails when the browser requests them and stores nothing on disk. Adds `thumbnail_endpoint_url` and `thumbnail_browser_cache_days`. Off by default.
 - `config.local.php`: optional file for your own settings, applied on top of the defaults in `config.php`, so updates no longer require copying settings across. `config.local.example.php` is a starting point. Loaded by the new `ConfigService`; a file with an error is logged and ignored.
 - `index.php`: added an `@version` tag (currently `1.1.0`) to the file's header docblock, matching `config.php`'s existing `@version` tag. Kept in sync with `version.php` on every version bump.
 - `version.php`: new file, single source of truth for the application version (`1.1.0`), returning a plain string. Archivio has no admin panel or public-facing version display, so this exists for any future code that needs to read the running version programmatically (an update checker, debug output, log lines, etc.) instead of hardcoding it. `README.md`'s **Version:** line and the `@version` docblock tags in both `config.php` and `index.php` remain the human-facing copies, kept in sync with this file (per the file's own docblock checklist and `CLAUDE.md`) on every version bump.

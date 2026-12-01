@@ -11,7 +11,7 @@ A lightweight, file-based PHP gallery for displaying images — icons, avatars, 
 - PHP 8.2, 8.3, 8.4, 8.5, or 8.6
 - A web server (Apache, Nginx, Caddy, or PHP's built-in server)
 - The `fileinfo` PHP extension (enabled by default in most distributions)
-- **For automatic thumbnail generation (optional):** GD or Imagick PHP extension
+- **For automatic or on-demand thumbnails (optional):** GD or Imagick PHP extension
 - **For the lightbox (optional):** an internet connection at page load time (PhotoSwipe loads from jsDelivr CDN)
 
 ---
@@ -155,7 +155,7 @@ Generate thumbnails automatically on first request using GD or Imagick.
 | `thumbnail_quality`           | int    | `85`                           | Output quality for JPEG, WebP, and AVIF (0–100). For PNG, mapped inversely to compression level. |
 | `thumbnail_format`            | string | `source`                       | Output format: `source` (preserve original), `webp`, `jpeg`, `png`, or `avif`. |
 
-**Thumbnail priority order:** user-supplied → generated → original image (fallback).
+**Thumbnail priority order:** user-supplied → on demand or generated → original image (fallback).
 
 **Regeneration:** generated thumbnails are automatically regenerated when the modification time of the source image is newer than the cached thumbnail.
 
@@ -174,6 +174,22 @@ chmod 755 thumbnail_cache
 
 The web server process (e.g. `www-data`) needs write access to this directory. Generated subdirectories are created automatically with mode `0755`.
 
+### Thumbnails — on demand
+
+Create thumbnails when the browser asks for them, without storing any thumbnail files. This saves disk space and file count on large galleries.
+
+| Key                            | Type   | Default     | Description |
+|--------------------------------|--------|-------------|-------------|
+| `enable_on_demand_thumbnails`  | bool   | `false`     | Set `true` to create thumbnails on request. Requires GD or Imagick. |
+| `thumbnail_endpoint_url`       | string | `thumb.php` | URL of `thumb.php`, if it is not reachable next to your gallery page. |
+| `thumbnail_browser_cache_days` | int    | `30`        | How many days browsers may cache a thumbnail. |
+
+Size, quality and format come from `thumbnail_width`, `thumbnail_height`, `thumbnail_quality` and `thumbnail_format` above. While this mode is on, it replaces `enable_thumbnail_generation`: the cache folder is not used, and existing cache files are left where they are. Your own thumbnails (`enable_user_thumbnails`) still come first.
+
+> **Server load:** every thumbnail that is not already cached costs one PHP request and one resize — up to 60 per page by default. Browser caching only helps returning visitors. For large or busy galleries, put a CDN or server cache in front of the site, or use cached generation instead.
+
+Images already small enough, which need no format change, are sent unchanged. If a thumbnail cannot be created, the original image is shown. Animated images that are resized may lose their animation.
+
 ### Integration Mode
 
 | Key               | Type   | Default      | Description |
@@ -191,7 +207,7 @@ The lightbox uses **PhotoSwipe v5**, loaded from the jsDelivr CDN. No local file
 
 ### Enabling the lightbox
 
-1. Enable thumbnails (user-supplied or generated — see the Thumbnails section).
+1. Enable thumbnails (user-supplied, generated or on demand — see the Thumbnails section).
 2. Set `enable_lightbox => true` in `config.local.php`.
 
 ### Lightbox configuration
@@ -281,6 +297,20 @@ chmod 755 thumbnail_cache
 ```
 
 3. Browse to any category page. Thumbnails are generated on first view and cached for subsequent requests.
+
+### On-demand thumbnail workflow
+
+1. Make sure `thumb.php` is uploaded next to `index.php`.
+2. Enable the mode in `config.local.php`:
+
+```php
+'enable_on_demand_thumbnails' => true,
+'thumbnail_width'             => 200,
+'thumbnail_height'            => 200,
+'thumbnail_size'              => 200,   // CSS display size to match
+```
+
+No folders or write permissions are needed.
 
 ### Checking server support
 
@@ -599,3 +629,4 @@ The MIT license is compatible with GPL-3.0. PhotoSwipe is only loaded when the l
 - MIME types are verified against an allowlist of image types during file discovery; files whose content does not match an allowed image MIME type are silently skipped.
 - Filesystem paths are never exposed in error messages shown to users.
 - Thumbnail cache paths are derived from validated relative paths; they cannot escape the configured cache directory.
+- `thumb.php` only serves images inside the content directory, and takes size, quality and format from your settings, never from the URL.

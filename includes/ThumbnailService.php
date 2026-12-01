@@ -17,8 +17,12 @@ declare(strict_types=1);
  *
  * Priority order (when multiple sources are enabled):
  *   1. User-supplied thumbnails  (enable_user_thumbnails = true)
- *   2. Generated thumbnails      (enable_thumbnail_generation = true)
- *   3. Original image            (fallback — always available)
+ *   2. On-demand thumbnails      (enable_on_demand_thumbnails = true)
+ *   3. Generated thumbnails      (enable_thumbnail_generation = true)
+ *   4. Original image            (fallback — always available)
+ *
+ * On-demand mode replaces cached generation: the cache is not used while it
+ * is enabled.
  */
 class ThumbnailService
 {
@@ -51,8 +55,12 @@ class ThumbnailService
             }
         }
 
-        // Automatic generation as second option
-        if ((bool) ($config['enable_thumbnail_generation'] ?? false)) {
+        if ((bool) ($config['enable_on_demand_thumbnails'] ?? false)) {
+            if (self::detectLibrary() !== 'none') {
+                $image['thumb_url'] = self::onDemandUrl($image, $config, $contentDir);
+                return $image;
+            }
+        } elseif ((bool) ($config['enable_thumbnail_generation'] ?? false)) {
             $thumbUrl = self::getOrGenerateThumbnail($image, $config, $contentDir);
 
             if ($thumbUrl !== null) {
@@ -93,7 +101,76 @@ class ThumbnailService
     public static function isEnabled(array $config): bool
     {
         return (bool) ($config['enable_user_thumbnails'] ?? false)
+            || (bool) ($config['enable_on_demand_thumbnails'] ?? false)
             || (bool) ($config['enable_thumbnail_generation'] ?? false);
+    }
+
+    /**
+     * The configured thumbnail bounds, quality, and format.
+     *
+     * @param array<string, mixed> $config
+     * @return array{width: int, height: int, quality: int, format: string}
+     */
+    public static function settings(array $config): array
+    {
+        return [
+            'width'   => max(1, (int) ($config['thumbnail_width']   ?? 200)),
+            'height'  => max(1, (int) ($config['thumbnail_height']  ?? 200)),
+            'quality' => min(100, max(0, (int) ($config['thumbnail_quality'] ?? 85))),
+            'format'  => strtolower((string) ($config['thumbnail_format'] ?? 'source')),
+        ];
+    }
+
+    /**
+     * Resolve the output file extension from the configured format name.
+     */
+    public static function outputExtension(string $format, string $sourceExt): string
+    {
+        return match ($format) {
+            'webp'        => 'webp',
+            'jpeg', 'jpg' => 'jpg',
+            'png'         => 'png',
+            'avif'        => 'avif',
+            default       => ($sourceExt === 'jpeg') ? 'jpg' : $sourceExt,
+        };
+    }
+
+    /**
+     * Create a thumbnail of $sourcePath in memory.
+     * Returns the encoded image, or null when generation is unavailable or
+     * fails. Library warnings are logged rather than printed, so they cannot
+     * end up inside image output.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function render(string $sourcePath, string $sourceExt, array $config): ?string
+    {
+        $library = self::detectLibrary();
+
+        if ($library === 'none') {
+            return null;
+        }
+
+        $settings  = self::settings($config);
+        $outputExt = self::outputExtension($settings['format'], $sourceExt);
+
+        set_error_handler(static function (int $severity, string $message): bool {
+            error_log('Archivio thumbnail: ' . $message);
+
+            return true;
+        });
+
+        try {
+            return ($library === 'imagick')
+                ? self::renderWithImagick($sourcePath, $outputExt, $settings)
+                : self::renderWithGd($sourcePath, $sourceExt, $outputExt, $settings);
+        } catch (\Throwable $e) {
+            error_log('Archivio thumbnail: ' . $e->getMessage());
+
+            return null;
+        } finally {
+            restore_error_handler();
+        }
     }
 
     /**
@@ -186,11 +263,7 @@ class ThumbnailService
             return null;
         }
 
-        // Relative path of the source image inside the content directory
-        $relPath = ltrim(
-            substr($image['path'], strlen(rtrim($contentDir, DIRECTORY_SEPARATOR))),
-            DIRECTORY_SEPARATOR
-        );
+        $relPath = self::relativePath($image['path'], $contentDir);
 
         $relDir = pathinfo($relPath, PATHINFO_DIRNAME);
         $base   = pathinfo($relPath, PATHINFO_FILENAME);
@@ -223,6 +296,32 @@ class ThumbnailService
     }
 
     // -------------------------------------------------------------------------
+    // On-demand thumbnails
+    // -------------------------------------------------------------------------
+
+    /**
+     * Build the endpoint URL for an image. The version parameter changes with
+     * the source file and the thumbnail settings, so responses can be cached
+     * for a long time.
+     *
+     * @param array{path: string, url: string, name: string, file: string, ext: string, mtime: int} $image
+     * @param array<string, mixed> $config
+     */
+    private static function onDemandUrl(array $image, array $config, string $contentDir): string
+    {
+        $endpoint = (string) ($config['thumbnail_endpoint_url'] ?? 'thumb.php');
+        $relPath  = self::relativePath($image['path'], $contentDir);
+        $settings = substr(hash('sha256', implode('|', self::settings($config))), 0, 8);
+
+        $query = http_build_query([
+            'src' => str_replace(DIRECTORY_SEPARATOR, '/', $relPath),
+            'v'   => $image['mtime'] . '-' . $settings,
+        ], '', '&', PHP_QUERY_RFC3986);
+
+        return $endpoint . (str_contains($endpoint, '?') ? '&' : '?') . $query;
+    }
+
+    // -------------------------------------------------------------------------
     // Automatic thumbnail generation
     // -------------------------------------------------------------------------
 
@@ -242,25 +341,17 @@ class ThumbnailService
             return null;
         }
 
-        $library = self::detectLibrary();
-
-        if ($library === 'none') {
+        if (self::detectLibrary() === 'none') {
             return null;
         }
 
-        // Relative path of the source within the content directory
-        $relPath = ltrim(
-            substr($image['path'], strlen(rtrim($contentDir, DIRECTORY_SEPARATOR))),
-            DIRECTORY_SEPARATOR
-        );
+        $relPath = self::relativePath($image['path'], $contentDir);
 
         $relDir  = pathinfo($relPath, PATHINFO_DIRNAME);
         $base    = pathinfo($relPath, PATHINFO_FILENAME);
         $origExt = $image['ext'];
 
-        // Output extension based on configured format
-        $format    = strtolower((string) ($config['thumbnail_format'] ?? 'source'));
-        $outputExt = self::resolveOutputExtension($format, $origExt);
+        $outputExt = self::outputExtension(self::settings($config)['format'], $origExt);
 
         // Cache filename encodes the original extension to prevent collisions
         // when two source files share a base name but differ in extension.
@@ -283,16 +374,9 @@ class ThumbnailService
             return null;
         }
 
-        // Configured dimensions and quality
-        $width   = max(1, (int) ($config['thumbnail_width']   ?? 200));
-        $height  = max(1, (int) ($config['thumbnail_height']  ?? 200));
-        $quality = min(100, max(0, (int) ($config['thumbnail_quality'] ?? 85)));
+        $data = self::render($image['path'], $origExt, $config);
 
-        $generated = ($library === 'imagick')
-            ? self::generateWithImagick($image['path'], $cachePath, $width, $height, $outputExt, $quality)
-            : self::generateWithGd($image['path'], $cachePath, $width, $height, $origExt, $outputExt, $quality);
-
-        if (!$generated) {
+        if ($data === null || file_put_contents($cachePath, $data) === false) {
             return null;
         }
 
@@ -313,59 +397,37 @@ class ThumbnailService
         return $cacheMtime === false || $cacheMtime < $sourceMtime;
     }
 
-    /**
-     * Resolve the output file extension from the configured format name.
-     */
-    private static function resolveOutputExtension(string $format, string $sourceExt): string
-    {
-        return match ($format) {
-            'webp'        => 'webp',
-            'jpeg', 'jpg' => 'jpg',
-            'png'         => 'png',
-            'avif'        => 'avif',
-            default       => ($sourceExt === 'jpeg') ? 'jpg' : $sourceExt,
-        };
-    }
-
     // -------------------------------------------------------------------------
     // Imagick generation
     // -------------------------------------------------------------------------
 
     /**
-     * Generate a thumbnail using the Imagick extension.
+     * Render a thumbnail using the Imagick extension.
+     *
+     * @param array{width: int, height: int, quality: int, format: string} $settings
      */
-    private static function generateWithImagick(
-        string $sourcePath,
-        string $cachePath,
-        int    $maxWidth,
-        int    $maxHeight,
-        string $outputExt,
-        int    $quality
-    ): bool {
-        try {
-            $im = new Imagick($sourcePath);
+    private static function renderWithImagick(string $sourcePath, string $outputExt, array $settings): ?string
+    {
+        $im = new Imagick($sourcePath);
 
-            $srcW = $im->getImageWidth();
-            $srcH = $im->getImageHeight();
+        $srcW = $im->getImageWidth();
+        $srcH = $im->getImageHeight();
 
-            if ($srcW > $maxWidth || $srcH > $maxHeight) {
-                [$targetW, $targetH] = self::fitDimensions($srcW, $srcH, $maxWidth, $maxHeight);
-                $im->thumbnailImage($targetW, $targetH, false);
-            }
-
-            $im->setImageFormat(self::imagickFormat($outputExt));
-
-            if (in_array($outputExt, ['jpg', 'jpeg', 'webp', 'avif'], true)) {
-                $im->setImageCompressionQuality($quality);
-            }
-
-            $result = $im->writeImage($cachePath);
-            $im->destroy();
-
-            return $result;
-        } catch (\Throwable) {
-            return false;
+        if ($srcW > $settings['width'] || $srcH > $settings['height']) {
+            [$targetW, $targetH] = self::fitDimensions($srcW, $srcH, $settings['width'], $settings['height']);
+            $im->thumbnailImage($targetW, $targetH, false);
         }
+
+        $im->setImageFormat(self::imagickFormat($outputExt));
+
+        if (in_array($outputExt, ['jpg', 'jpeg', 'webp', 'avif'], true)) {
+            $im->setImageCompressionQuality($settings['quality']);
+        }
+
+        $data = $im->getImageBlob();
+        $im->clear();
+
+        return $data === '' ? null : $data;
     }
 
     /**
@@ -387,28 +449,27 @@ class ThumbnailService
     // -------------------------------------------------------------------------
 
     /**
-     * Generate a thumbnail using the GD extension.
+     * Render a thumbnail using the GD extension.
+     *
+     * @param array{width: int, height: int, quality: int, format: string} $settings
      */
-    private static function generateWithGd(
+    private static function renderWithGd(
         string $sourcePath,
-        string $cachePath,
-        int    $maxWidth,
-        int    $maxHeight,
         string $sourceExt,
         string $outputExt,
-        int    $quality
-    ): bool {
+        array  $settings
+    ): ?string {
         $src = self::gdLoad($sourcePath, $sourceExt);
 
         if ($src === null) {
-            return false;
+            return null;
         }
 
         $srcW = imagesx($src);
         $srcH = imagesy($src);
 
-        if ($srcW > $maxWidth || $srcH > $maxHeight) {
-            [$targetW, $targetH] = self::fitDimensions($srcW, $srcH, $maxWidth, $maxHeight);
+        if ($srcW > $settings['width'] || $srcH > $settings['height']) {
+            [$targetW, $targetH] = self::fitDimensions($srcW, $srcH, $settings['width'], $settings['height']);
         } else {
             $targetW = $srcW;
             $targetH = $srcH;
@@ -417,7 +478,7 @@ class ThumbnailService
         $dst = imagecreatetruecolor($targetW, $targetH);
 
         if ($dst === false) {
-            return false;
+            return null;
         }
 
         self::gdPrepareTransparency($dst, $outputExt);
@@ -425,10 +486,10 @@ class ThumbnailService
         $success = imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $srcW, $srcH);
 
         if (!$success) {
-            return false;
+            return null;
         }
 
-        return self::gdSave($dst, $cachePath, $outputExt, $quality);
+        return self::gdEncode($dst, $outputExt, $settings['quality']);
     }
 
     /**
@@ -481,24 +542,30 @@ class ThumbnailService
     }
 
     /**
-     * Save a GD image to disk in the specified format.
+     * Encode a GD image in the specified format.
      */
-    private static function gdSave(GdImage $image, string $path, string $ext, int $quality): bool
+    private static function gdEncode(GdImage $image, string $ext, int $quality): ?string
     {
         // PNG uses a compression level 0–9 (0 = no compression).
         // Map the quality value (0–100) inversely to compression level (0–9).
         $pngLevel = min(9, max(0, (int) round((100 - $quality) / 11)));
 
-        $result = match ($ext) {
-            'png'         => imagepng($image, $path, $pngLevel),
-            'gif'         => imagegif($image, $path),
-            'jpg', 'jpeg' => imagejpeg($image, $path, $quality),
-            'webp'        => function_exists('imagewebp') ? imagewebp($image, $path, $quality) : false,
-            'avif'        => function_exists('imageavif') ? imageavif($image, $path, $quality) : false,
-            default       => false,
-        };
+        ob_start();
 
-        return $result !== false;
+        try {
+            $result = match ($ext) {
+                'png'         => imagepng($image, null, $pngLevel),
+                'gif'         => imagegif($image),
+                'jpg', 'jpeg' => imagejpeg($image, null, $quality),
+                'webp'        => function_exists('imagewebp') ? imagewebp($image, null, $quality) : false,
+                'avif'        => function_exists('imageavif') ? imageavif($image, null, $quality) : false,
+                default       => false,
+            };
+        } finally {
+            $data = (string) ob_get_clean();
+        }
+
+        return ($result === false || $data === '') ? null : $data;
     }
 
     // -------------------------------------------------------------------------
@@ -521,8 +588,19 @@ class ThumbnailService
     }
 
     // -------------------------------------------------------------------------
-    // URL helper
+    // Path and URL helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * Path of an image relative to the content directory.
+     */
+    private static function relativePath(string $imagePath, string $contentDir): string
+    {
+        return ltrim(
+            substr($imagePath, strlen(rtrim($contentDir, DIRECTORY_SEPARATOR))),
+            DIRECTORY_SEPARATOR
+        );
+    }
 
     /**
      * Build a URL from a base URL string and a relative filesystem path.

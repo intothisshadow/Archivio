@@ -140,6 +140,23 @@ return [
     'thumbnail_format' => 'source',
 
     // -------------------------------------------------------------------------
+    // Thumbnails — on demand
+    // -------------------------------------------------------------------------
+
+    // Set to true to create thumbnails each time the browser requests one,
+    // without storing any thumbnail files. Requires GD or Imagick, and uses
+    // more CPU than cached generation. Replaces enable_thumbnail_generation
+    // while enabled. Uses the size, quality, and format settings above.
+    'enable_on_demand_thumbnails' => false,
+
+    // URL of thumb.php. Change only if it is not reachable next to your
+    // gallery page.
+    'thumbnail_endpoint_url' => 'thumb.php',
+
+    // Number of days browsers may cache an on-demand thumbnail.
+    'thumbnail_browser_cache_days' => 30,
+
+    // -------------------------------------------------------------------------
     // Lightbox
     // -------------------------------------------------------------------------
 
