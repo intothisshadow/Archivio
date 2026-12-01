@@ -1,6 +1,6 @@
 # Archivio
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 
 A lightweight, file-based PHP gallery for displaying images — icons, avatars, stamps, and buttons at 100 × 100 px, or larger images such as wallpapers, photos, and artwork with optional thumbnail support. No database, no installation wizard, no JavaScript framework.
 

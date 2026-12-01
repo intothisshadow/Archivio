@@ -1,5 +1,9 @@
 # Troubleshooting
 
+Settings mentioned here go in `config.local.php`. A setting you have not listed there uses its default from `config.php`.
+
+---
+
 ## My settings are ignored
 
 **Changes in `config.local.php` have no effect.**
@@ -15,7 +19,7 @@
 **The image files are present but nothing appears in the grid.**
 
 1. Check that the file extension is one of: `.png`, `.gif`, `.jpg`, `.jpeg`, `.webp`, `.avif`.
-2. Confirm `content_url` in `config.php` matches the URL path from which images are actually served. For example, if your images are reachable at `https://example.com/icons/Category/image.png`, the value should be `icons`.
+2. Confirm `content_url` in `config.local.php` matches the URL path from which images are actually served. For example, if your images are reachable at `https://example.com/icons/Category/image.png`, the value should be `icons`.
 3. Verify that the web server has read permission on the `icons/` directory and its contents.
 
 ---
@@ -24,7 +28,7 @@
 
 **The home page shows the "No categories found" message.**
 
-1. Confirm that `content_dir` in `config.php` points to the correct absolute path.
+1. Confirm that `content_dir` in `config.local.php` points to the correct absolute path.
 2. Check that the directory contains at least one subdirectory (categories must be directories, not loose files at the root level).
 3. Verify the web server process has read permission on the content directory.
 
@@ -44,7 +48,7 @@
 
 **Second-level directories are not listed on the category page.**
 
-1. Confirm `enable_subcategories` is set to `true` in `config.php`.
+1. Confirm `enable_subcategories` is set to `true` in `config.local.php`.
 2. Check that the subdirectories are inside the category directory, not alongside it.
 3. Verify that the subdirectory names do not begin with `.`.
 
@@ -54,7 +58,7 @@
 
 **The count next to a category name is 0 or not shown.**
 
-1. Check `show_image_counts` is `true` in `config.php`.
+1. Check `show_image_counts` is `true` in `config.local.php`.
 2. Image counts include only files with supported extensions. Files with other extensions are not counted.
 3. Counts always include images in all subfolders, so a count can be higher than the number of images shown on the folder's own page.
 
@@ -74,7 +78,7 @@
 
 **Navigating to a category with thousands of images is noticeably slow.**
 
-1. Enable `enable_pagination` in `config.php` and reduce `items_per_page` to 30–60.
+1. Enable `enable_pagination` in `config.local.php` and reduce `items_per_page` to 30–60.
 2. Enable `enable_lazy_loading` so off-screen images are deferred by the browser.
 3. Consider enabling `show_image_counts` only when necessary, since counting recursive images in large galleries requires scanning every subdirectory.
 
@@ -126,7 +130,7 @@ This happens when a thumbnail directory is placed inside the `icons/` content di
 
 **Thumbnails exist in the thumbnail directory but the original images are shown instead.**
 
-1. Confirm `enable_user_thumbnails` is `true` in `config.php`.
+1. Confirm `enable_user_thumbnails` is `true` in `config.local.php`.
 2. Verify the thumbnail directory structure exactly mirrors `icons/`. For example, if the original is at `icons/TV_Shows/Character_A/image01.jpg`, the thumbnail must be at `thumbnails/TV_Shows/Character_A/image01.jpg` (or `.webp`, `.png`, etc.).
 3. Check that `user_thumbnail_url` matches the URL path from which the thumbnail files are actually served.
 4. Confirm the web server has read permission on the thumbnail directory.

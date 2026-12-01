@@ -4,6 +4,20 @@ Long-term archive of completed work, organised by release.
 
 ---
 
+## [1.2.0] — 2026-12-01
+
+### Milestone 7 — Local Settings and On-Demand Thumbnails
+
+- **AR-004:** added `ConfigService`, which applies an optional `config.local.php` over the defaults in `config.php`, plus `config.local.example.php` and a `.gitignore` entry. The shipped integration settings were reset to their documented defaults.
+- **AR-005:** added on-demand thumbnails: `thumb.php` and `OnDemandThumbnailService` create a thumbnail when the browser requests it and store nothing on disk. Cached generation now renders in memory through the same `ThumbnailService::render()` path.
+- **AR-006:** folder names with special characters can be opened. Path segments are validated instead of stripped, and thumbnail folders can no longer be opened by URL.
+- **AR-007:** removed the visible "Folders" heading from folder pages; the section keeps an accessible name.
+- **AR-001:** wrapped all integration-mode output in `<div class="archivio-gallery">` so host stylesheet structural selectors no longer catch Archivio's markup.
+- **AR-002:** added `version.php` as the single source of truth for the version, with `@version` tags in `config.php` and `index.php`.
+- Added PHP 8.5 and 8.6 support, and moved the file and class reference from `README.md` to `docs/ARCHITECTURE.md`.
+
+---
+
 ## [1.1.0] — 2026-07-11
 
 ### Milestone 6 — Folder-Mirrored Navigation

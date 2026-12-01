@@ -28,4 +28,4 @@ declare(strict_types=1);
  *   - docs/CHANGELOG.md   (new version heading)
  */
 
-return '1.1.0';
+return '1.2.0';
