@@ -2,6 +2,12 @@
 
 All notable changes to Archivio are documented here.
 
+## [Unreleased]
+
+### Removed
+
+- The sample images in `icons/`. The folder is now empty.
+
 ## [1.2.0] — 2026-12-01
 
 **Upgrade note:** updating overwrites `config.php`. Before uploading, copy the settings you changed into `config.local.php`.
